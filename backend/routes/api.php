@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\PasswordResetController;
 
 /*
 |--------------------------------------------------------------------------
@@ -24,6 +25,23 @@ Route::post('login', [AuthController::class, 'login'])
     ->middleware('throttle:10,1')
     ->name('auth.login');
 
+
+
+// Solicitar recuperación de contraseña.
+Route::post(
+    'forgot-password',
+    [PasswordResetController::class, 'forgot']
+)
+    ->middleware('throttle:5,1')
+    ->name('password.email');
+
+// Restablecer contraseña mediante token.
+Route::post(
+    'reset-password',
+    [PasswordResetController::class, 'reset']
+)
+    ->middleware('throttle:5,1')
+    ->name('password.reset');
 
 /*
 |--------------------------------------------------------------------------
