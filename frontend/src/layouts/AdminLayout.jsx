@@ -10,6 +10,10 @@ import { Outlet } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import Navbar from '../components/layout/Navbar';
 
+// Importamos los estilos personalizados
+// del panel administrativo.
+import '../styles/admin.css';
+
 
 /**
  * ==========================================================

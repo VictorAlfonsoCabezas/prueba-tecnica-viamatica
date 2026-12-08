@@ -1,0 +1,364 @@
+/* ==========================================================
+   ESTILOS DEL PANEL ADMINISTRATIVO
+   Proyecto: Viamatica
+   ========================================================== */
+
+
+/* ==========================================================
+   1. VARIABLES DEL DISEÑO
+   ========================================================== */
+
+.admin-layout {
+
+    /* Dimensiones principales. */
+    --admin-sidebar-width: 260px;
+    --admin-navbar-height: 70px;
+
+    /* Colores principales. */
+    --admin-sidebar-bg: #212529;
+    --admin-content-bg: #f4f6f9;
+    --admin-primary: #0d6efd;
+    --admin-border-color: #dee2e6;
+
+    /* Duración de las transiciones. */
+    --admin-transition: 0.2s;
+
+}
+
+
+/* ==========================================================
+   2. CONTENEDOR ADMINISTRATIVO
+   ========================================================== */
+
+.admin-layout {
+
+    /* Ocupa todo el ancho disponible. */
+    width: 100%;
+
+    /* Ocupa como mínimo la altura de la pantalla. */
+    min-height: 100vh;
+
+    /* Color de fondo del sistema. */
+    background-color: var(--admin-content-bg);
+
+}
+
+
+/* ==========================================================
+   3. CONTENEDOR DEL MENÚ LATERAL
+   ========================================================== */
+
+.admin-sidebar-container {
+
+    /* Establecemos el ancho del menú. */
+    width: var(--admin-sidebar-width);
+
+    /* Evitamos que Flexbox reduzca su tamaño. */
+    flex-shrink: 0;
+
+    background-color: var(--admin-sidebar-bg);
+
+}
+
+
+/* ==========================================================
+   4. MENÚ LATERAL
+   ========================================================== */
+
+.admin-sidebar {
+
+    width: 100%;
+
+    /* Mantiene el menú visible al desplazar la página. */
+    position: sticky;
+    top: 0;
+
+    /* Ocupa la altura de la pantalla. */
+    height: 100vh;
+    height: 100dvh;
+
+    /* Permite desplazamiento si existen muchas opciones. */
+    overflow-y: auto;
+
+}
+
+
+/* ==========================================================
+   5. IDENTIDAD DEL SISTEMA
+   ========================================================== */
+
+.admin-sidebar .sidebar-brand {
+
+    padding: 8px 4px;
+
+}
+
+.admin-sidebar .sidebar-brand h2 {
+
+    letter-spacing: 0.5px;
+
+}
+
+
+/* ==========================================================
+   6. OPCIONES DEL MENÚ
+   ========================================================== */
+
+.admin-sidebar .nav-link {
+
+    padding: 12px 14px;
+
+    border-radius: 8px;
+
+    font-size: 0.95rem;
+
+    transition:
+        background-color var(--admin-transition),
+        color var(--admin-transition);
+
+}
+
+
+/* Efecto al pasar el cursor sobre opciones habilitadas. */
+
+.admin-sidebar a.nav-link:hover {
+
+    background-color: rgba(255, 255, 255, 0.1);
+
+}
+
+
+/* Opción actualmente seleccionada. */
+
+.admin-sidebar .nav-link.active {
+
+    background-color: var(--admin-primary);
+
+    font-weight: 500;
+
+}
+
+
+/* Opciones que todavía no están disponibles. */
+
+.admin-sidebar .nav-link[aria-disabled="true"] {
+
+    cursor: not-allowed;
+
+    opacity: 0.65;
+
+}
+
+
+/* ==========================================================
+   7. CONTENEDOR PRINCIPAL
+   ========================================================== */
+
+.admin-main {
+
+    /* Ocupa el espacio restante de la pantalla. */
+    flex: 1;
+
+    /* Permite reducir el ancho sin generar
+       desbordamientos innecesarios. */
+    min-width: 0;
+
+    min-height: 100vh;
+
+}
+
+
+/* ==========================================================
+   8. BARRA SUPERIOR
+   ========================================================== */
+
+.admin-navbar {
+
+    min-height: var(--admin-navbar-height);
+
+    background-color: #ffffff;
+
+    /* Mantiene la barra visible al desplazarnos. */
+    position: sticky;
+    top: 0;
+
+    /* Colocamos la barra por encima del contenido. */
+    z-index: 1030;
+
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.04);
+
+}
+
+
+/* ==========================================================
+   9. CONTENIDO DE LAS PÁGINAS
+   ========================================================== */
+
+.admin-content {
+
+    width: 100%;
+
+    min-width: 0;
+
+    background-color: var(--admin-content-bg);
+
+}
+
+
+/* ==========================================================
+   10. PIE DE PÁGINA
+   ========================================================== */
+
+.admin-footer {
+
+    font-size: 0.875rem;
+
+    background-color: #ffffff;
+
+}
+
+
+/* ==========================================================
+   11. TARJETAS ADMINISTRATIVAS
+   ========================================================== */
+
+.admin-content .card {
+
+    border: 1px solid var(--admin-border-color);
+
+    border-radius: 10px;
+
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+
+}
+
+
+/* ==========================================================
+   12. TABLAS ADMINISTRATIVAS
+   ========================================================== */
+
+.admin-content .table {
+
+    margin-bottom: 0;
+
+}
+
+.admin-content .table th {
+
+    font-weight: 600;
+
+    white-space: nowrap;
+
+    background-color: #f8f9fa;
+
+}
+
+.admin-content .table td {
+
+    vertical-align: middle;
+
+}
+
+
+/* ==========================================================
+   13. DISEÑO RESPONSIVE
+   Pantallas inferiores a 768px.
+   ========================================================== */
+
+@media (max-width: 767.98px) {
+
+    /* El menú lateral se superpone al contenido. */
+
+    .admin-sidebar-container {
+
+        position: fixed;
+
+        top: var(--admin-navbar-height);
+        bottom: 0;
+        left: 0;
+
+        width: min(
+            var(--admin-sidebar-width),
+            85vw
+        );
+
+        z-index: 1025;
+
+        box-shadow: 5px 0 15px rgba(0, 0, 0, 0.15);
+
+    }
+
+
+    /* Ajustamos la altura del menú móvil. */
+
+    .admin-sidebar {
+
+        position: static;
+
+        height: 100%;
+
+    }
+
+
+    /* El contenido ocupa todo el ancho. */
+
+    .admin-main {
+
+        width: 100%;
+
+    }
+
+
+    /* Reducimos los espacios internos. */
+
+    .admin-content {
+
+        padding: 1rem !important;
+
+    }
+
+}
+
+
+/* ==========================================================
+   14. PANTALLAS MUY PEQUEÑAS
+   ========================================================== */
+
+@media (max-width: 575.98px) {
+
+    .admin-content {
+
+        padding: 0.75rem !important;
+
+    }
+
+    .admin-navbar .btn {
+
+        font-size: 0.875rem;
+
+    }
+
+    .admin-footer {
+
+        font-size: 0.75rem;
+
+    }
+
+}
+
+
+/* ==========================================================
+   15. ACCESIBILIDAD
+   Reducimos las animaciones cuando el usuario
+   lo solicita desde su sistema operativo.
+   ========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .admin-sidebar .nav-link {
+
+        transition: none;
+
+    }
+
+}
