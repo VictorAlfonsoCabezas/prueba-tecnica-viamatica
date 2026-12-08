@@ -9,6 +9,9 @@ import {
 import ProtectedRoute from '../components/auth/ProtectedRoute';
 import PublicRoute from '../components/auth/PublicRoute';
 
+// Importamos el layout administrativo.
+import AdminLayout from '../layouts/AdminLayout';
+
 // Importamos las páginas de nuestra aplicación.
 import Login from '../pages/auth/Login';
 import Dashboard from '../pages/dashboard/Dashboard';
@@ -16,10 +19,19 @@ import NotFound from '../pages/errors/NotFound';
 
 
 /**
+ * ==========================================================
+ * COMPONENTE: AppRouter
+ * ==========================================================
+ *
  * Administrador central de rutas de la aplicación.
  *
- * Permite definir las rutas públicas, privadas
- * y las páginas que no existen.
+ * Responsabilidades:
+ *
+ * - Administrar las rutas públicas.
+ * - Administrar las rutas privadas.
+ * - Proteger las páginas administrativas.
+ * - Integrar el layout administrativo.
+ * - Gestionar las rutas inexistentes.
  */
 function AppRouter() {
 
@@ -27,8 +39,12 @@ function AppRouter() {
 
         <Routes>
 
-            {/* Ruta principal de la aplicación.
-                Redireccionamos hacia el Dashboard. */}
+            {/* =========================================
+                RUTA PRINCIPAL
+                ========================================= */}
+
+            {/* Redireccionamos la ruta raíz
+                hacia el Dashboard. */}
 
             <Route
                 path="/"
@@ -40,9 +56,10 @@ function AppRouter() {
                 RUTAS PÚBLICAS
                 ========================================= */}
 
-            <Route element={<PublicRoute />}>
+            {/* Estas rutas están disponibles para
+                usuarios que no han iniciado sesión. */}
 
-                {/* Página de inicio de sesión. */}
+            <Route element={<PublicRoute />}>
 
                 <Route
                     path="/login"
@@ -56,17 +73,36 @@ function AppRouter() {
                 RUTAS PRIVADAS
                 ========================================= */}
 
+            {/* Primero verificamos que el usuario
+                tenga una sesión autenticada. */}
+
             <Route element={<ProtectedRoute />}>
 
-                {/* Página principal del sistema. */}
 
-                <Route
-                    path="/dashboard"
-                    element={<Dashboard />}
-                />
+                {/* =====================================
+                    LAYOUT ADMINISTRATIVO
+                    ===================================== */}
 
-                {/* Aquí agregaremos posteriormente
-                    las rutas del módulo de usuarios. */}
+                {/* Todas las rutas dentro de este grupo
+                    compartirán el Sidebar, Navbar
+                    y Footer del AdminLayout. */}
+
+                <Route element={<AdminLayout />}>
+
+
+                    {/* Página principal del sistema. */}
+
+                    <Route
+                        path="/dashboard"
+                        element={<Dashboard />}
+                    />
+
+
+                    {/* Posteriormente agregaremos aquí
+                        las rutas del módulo de usuarios. */}
+
+
+                </Route>
 
             </Route>
 
@@ -74,6 +110,9 @@ function AppRouter() {
             {/* =========================================
                 RUTAS NO ENCONTRADAS
                 ========================================= */}
+
+            {/* Capturamos cualquier ruta que no
+                se encuentre registrada. */}
 
             <Route
                 path="*"
@@ -85,6 +124,7 @@ function AppRouter() {
     );
 
 }
+
 
 // Exportamos el administrador de rutas.
 export default AppRouter;
