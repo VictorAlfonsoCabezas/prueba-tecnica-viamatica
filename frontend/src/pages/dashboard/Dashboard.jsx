@@ -1,6 +1,10 @@
+// Importamos Link para navegar entre páginas
+// sin recargar completamente la aplicación.
+import { Link } from 'react-router-dom';
 // Importamos nuestro hook de autenticación
 // para recuperar los datos del usuario.
 import { useAuth } from '../../hooks/useAuth';
+
 
 
 /**
@@ -353,11 +357,10 @@ function Dashboard() {
                                 Se habilitará cuando exista
                                 la ruta correspondiente. */}
 
-                            <button
-                                type="button"
+                            <Link
+                                to="/users"
                                 className="btn btn-outline-primary
                                            w-100 text-start p-3"
-                                disabled
                             >
 
                                 <div className="d-flex
@@ -386,14 +389,14 @@ function Dashboard() {
 
                                 </div>
 
-                            </button>
+                            </Link>
 
 
                             <p className="text-muted small mt-3 mb-0">
 
-                                El módulo estará disponible en la
-                                siguiente fase de implementación.
-
+                                Accede al módulo de administración
+                                de usuarios del sistema.
+                                                        
                             </p>
 
                         </div>

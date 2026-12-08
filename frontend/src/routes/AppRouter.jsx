@@ -15,6 +15,8 @@ import AdminLayout from '../layouts/AdminLayout';
 // Importamos las páginas de nuestra aplicación.
 import Login from '../pages/auth/Login';
 import Dashboard from '../pages/dashboard/Dashboard';
+// Importamos el módulo de administración de usuarios.
+import Users from '../pages/users/Users';
 import NotFound from '../pages/errors/NotFound';
 
 
@@ -98,8 +100,12 @@ function AppRouter() {
                     />
 
 
-                    {/* Posteriormente agregaremos aquí
-                        las rutas del módulo de usuarios. */}
+                    {/* Módulo de administración de usuarios. */}
+
+                    <Route
+                        path="/users"
+                        element={<Users />}
+                    />
 
 
                 </Route>

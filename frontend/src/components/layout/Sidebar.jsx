@@ -53,7 +53,7 @@ function Sidebar() {
             title: 'Usuarios',
             path: '/users',
             icon: 'bi-people',
-            enabled: false,
+            enabled: true,
         },
 
     ];
