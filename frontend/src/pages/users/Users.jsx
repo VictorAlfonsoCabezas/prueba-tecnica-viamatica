@@ -1,31 +1,27 @@
-// Importar el hook encargado de administrar los usuarios.
+// Hook encargado de administrar las consultas de usuarios.
 import { useUsers } from '../../hooks/useUsers';
 
-// Importar la tabla especializada de usuarios.
+// Componente especializado de filtros.
+import UsersFilters from '../../components/users/UsersFilters';
+
+// Componente especializado de tabla.
 import UsersTable from '../../components/users/UsersTable';
 
-// Importar el componente reutilizable de paginación.
+// Componente reutilizable de paginación.
 import Pagination from '../../components/common/Pagination';
 
 
 /**
- * ==========================================================
- * COMPONENTE: Users
- * ==========================================================
+ * Página administrativa de usuarios.
  *
- * Página administrativa encargada de:
- *
- * - Consultar usuarios desde Laravel.
- * - Mostrar los registros en una tabla.
- * - Administrar la paginación.
- * - Cambiar la cantidad de registros por página.
- * - Mostrar estados de carga y errores.
+ * Centraliza la comunicación entre los componentes
+ * visuales y el hook useUsers.
  */
 function Users() {
 
     /*
     |--------------------------------------------------------------------------
-    | Obtener información del hook
+    | Obtener información y funciones del hook
     |--------------------------------------------------------------------------
     */
 
@@ -34,26 +30,32 @@ function Users() {
         // Registros recuperados desde Laravel.
         users,
 
-        // Indica si existe una petición en ejecución.
+        // Estado de carga.
         loading,
 
-        // Mensaje de error de la consulta.
+        // Mensaje de error.
         error,
 
-        // Información de paginación retornada por Laravel.
+        // Información de paginación.
         pagination,
 
-        // Parámetros actuales de consulta.
+        // Filtros actuales.
         filters,
 
-        // Función para actualizar el listado.
+        // Recargar los registros.
         reload,
 
-        // Función para cambiar de página.
+        // Cambiar de página.
         changePage,
 
-        // Función para cambiar la cantidad de registros.
+        // Cambiar cantidad de registros.
         changePerPage,
+
+        // Aplicar búsqueda y filtro por estado.
+        applyFilters,
+
+        // Restablecer los filtros.
+        resetFilters,
 
     } = useUsers();
 
@@ -69,7 +71,7 @@ function Users() {
         <div className="container-fluid px-0">
 
             {/* ==========================================
-                ENCABEZADO DE LA PÁGINA
+                ENCABEZADO
                 ========================================== */}
 
             <div className="d-flex flex-wrap
@@ -88,8 +90,7 @@ function Users() {
 
                 </div>
 
-                {/* Este botón se habilitará durante el CRUD. */}
-
+                {/* Se habilitará durante la implementación CRUD. */}
                 <button
                     type="button"
                     className="btn btn-primary"
@@ -111,8 +112,6 @@ function Users() {
 
             <div className="card border-0 shadow-sm">
 
-                {/* Encabezado de la tarjeta */}
-
                 <div className="card-header bg-white py-3">
 
                     <div className="d-flex flex-wrap
@@ -126,9 +125,6 @@ function Users() {
                             Listado de usuarios
 
                         </h2>
-
-                        {/* Actualizar los registros sin recargar
-                            completamente el navegador. */}
 
                         <button
                             type="button"
@@ -149,138 +145,20 @@ function Users() {
 
 
                 {/* ==========================================
-                    CONTENIDO PRINCIPAL
+                    CONTENIDO
                     ========================================== */}
 
                 <div className="card-body">
 
-                    {/* ==================================
-                        FILTROS DE BÚSQUEDA
-                        ================================== */}
+                    {/* Componente independiente de filtros. */}
 
-                    <div className="row g-3 mb-4">
-
-                        {/* Campo de búsqueda.
-                            Se habilitará en el siguiente paso. */}
-
-                        <div className="col-12 col-md-6">
-
-                            <label
-                                htmlFor="user-search"
-                                className="form-label"
-                            >
-                                Buscar usuario
-                            </label>
-
-                            <div className="input-group">
-
-                                <span className="input-group-text">
-
-                                    <i className="bi bi-search" />
-
-                                </span>
-
-                                <input
-                                    id="user-search"
-                                    type="text"
-                                    className="form-control"
-                                    placeholder="Nombre, usuario, correo o identificación"
-                                    disabled
-                                />
-
-                            </div>
-
-                        </div>
-
-
-                        {/* Filtro por estado.
-                            Se habilitará en el siguiente paso. */}
-
-                        <div className="col-12 col-md-3">
-
-                            <label
-                                htmlFor="user-status"
-                                className="form-label"
-                            >
-                                Estado
-                            </label>
-
-                            <select
-                                id="user-status"
-                                className="form-select"
-                                disabled
-                            >
-
-                                <option value="">
-                                    Todos
-                                </option>
-
-                                <option value="ACTIVE">
-                                    Activo
-                                </option>
-
-                                <option value="INACTIVE">
-                                    Inactivo
-                                </option>
-
-                                <option value="LOCKED">
-                                    Bloqueado
-                                </option>
-
-                            </select>
-
-                        </div>
-
-
-                        {/* ==================================
-                            REGISTROS POR PÁGINA
-                            ================================== */}
-
-                        <div className="col-12 col-md-3">
-
-                            <label
-                                htmlFor="user-per-page"
-                                className="form-label"
-                            >
-                                Registros por página
-                            </label>
-
-                            {/* El valor se obtiene directamente
-                                de los filtros del hook useUsers. */}
-
-                            <select
-                                id="user-per-page"
-                                className="form-select"
-                                value={filters.per_page}
-                                onChange={(event) =>
-                                    changePerPage(
-                                        Number(event.target.value)
-                                    )
-                                }
-                                disabled={loading}
-                            >
-
-                                <option value="10">
-                                    10
-                                </option>
-
-                                <option value="25">
-                                    25
-                                </option>
-
-                                <option value="50">
-                                    50
-                                </option>
-
-                                <option value="100">
-                                    100
-                                </option>
-
-                            </select>
-
-                        </div>
-
-                    </div>
+                    <UsersFilters
+                        filters={filters}
+                        loading={loading}
+                        onApplyFilters={applyFilters}
+                        onResetFilters={resetFilters}
+                        onPerPageChange={changePerPage}
+                    />
 
 
                     {/* ==================================
@@ -333,9 +211,6 @@ function Users() {
 
                             </p>
 
-                            {/* Permite ejecutar nuevamente
-                                la petición que presentó un error. */}
-
                             <button
                                 type="button"
                                 className="btn btn-outline-danger btn-sm"
@@ -354,14 +229,14 @@ function Users() {
 
 
                     {/* ==================================
-                        ESTADO SIN REGISTROS
+                        ESTADO SIN RESULTADOS
                         ================================== */}
 
                     {!loading && !error && users.length === 0 && (
 
                         <div className="text-center py-5">
 
-                            <i className="bi bi-people
+                            <i className="bi bi-search
                                           display-4 text-muted" />
 
                             <h5 className="mt-3">
@@ -372,7 +247,8 @@ function Users() {
 
                             <p className="text-muted mb-0">
 
-                                No existen registros disponibles.
+                                No existen registros que coincidan
+                                con los criterios seleccionados.
 
                             </p>
 
@@ -385,11 +261,6 @@ function Users() {
                         TABLA DE USUARIOS
                         ================================== */}
 
-                    {/* Mostrar la tabla únicamente cuando:
-                        - La consulta haya finalizado.
-                        - No existan errores.
-                        - Existan registros disponibles. */}
-
                     {!loading && !error && users.length > 0 && (
 
                         <UsersTable users={users} />
@@ -400,11 +271,8 @@ function Users() {
 
 
                 {/* ==========================================
-                    CONTROLES DE PAGINACIÓN
+                    PAGINACIÓN
                     ========================================== */}
-
-                {/* Mostrar los controles cuando la consulta
-                    haya finalizado correctamente. */}
 
                 {!loading && !error && (
 
