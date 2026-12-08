@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { useUsers } from '../../hooks/useUsers';
+import userService from '../../services/userService';
 
 import UsersFilters from '../../components/users/UsersFilters';
 import UsersTable from '../../components/users/UsersTable';
@@ -15,11 +16,12 @@ import EmptyState from '../../components/common/EmptyState';
 
 function Users() {
 
-    // Estados de creación, consulta y edición.
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [selectedUserId, setSelectedUserId] = useState(null);
     const [editingUserId, setEditingUserId] = useState(null);
     const [successMessage, setSuccessMessage] = useState('');
+    const [deleteError, setDeleteError] = useState('');
+    const [deleting, setDeleting] = useState(false);
 
     const {
         users,
@@ -36,13 +38,15 @@ function Users() {
         changeSort,
     } = useUsers();
 
-    // Evitar abrir varios formularios simultáneamente.
+    // Evitar operaciones simultáneas.
     const formOpen = showCreateForm || editingUserId !== null;
+    const busy = formOpen || deleting;
 
     // Abrir formulario de creación.
     const handleCreate = () => {
 
         setSuccessMessage('');
+        setDeleteError('');
         setSelectedUserId(null);
         setShowCreateForm(true);
 
@@ -65,6 +69,7 @@ function Users() {
     const handleView = userId => {
 
         setSuccessMessage('');
+        setDeleteError('');
         setSelectedUserId(userId);
 
     };
@@ -73,6 +78,7 @@ function Users() {
     const handleEdit = userId => {
 
         setSuccessMessage('');
+        setDeleteError('');
         setSelectedUserId(null);
         setEditingUserId(userId);
 
@@ -88,6 +94,56 @@ function Users() {
         );
 
         reload();
+
+    };
+
+    // Eliminar usuario previa confirmación.
+    const handleDelete = async user => {
+
+        if (busy || loading) return;
+
+        const confirmed = window.confirm(
+            `¿Estás seguro de eliminar al usuario ${user.name}?`
+        );
+
+        if (!confirmed) return;
+
+        setDeleting(true);
+        setSuccessMessage('');
+        setDeleteError('');
+        setSelectedUserId(null);
+
+        try {
+
+            const response = await userService.deleteUser(user.id);
+
+            setSuccessMessage(
+                response.message ?? 'Usuario eliminado correctamente.'
+            );
+
+            // Retroceder si se elimina el último registro de la página.
+            if (users.length === 1 && pagination.current_page > 1) {
+
+                changePage(pagination.current_page - 1);
+
+            } else {
+
+                reload();
+
+            }
+
+        } catch (requestError) {
+
+            setDeleteError(
+                requestError.response?.data?.message ??
+                'No fue posible eliminar el usuario.'
+            );
+
+        } finally {
+
+            setDeleting(false);
+
+        }
 
     };
 
@@ -114,7 +170,7 @@ function Users() {
                     type="button"
                     className="btn btn-primary"
                     onClick={handleCreate}
-                    disabled={formOpen}
+                    disabled={busy}
                 >
                     <i className="bi bi-person-plus me-2" />
                     Nuevo usuario
@@ -142,6 +198,16 @@ function Users() {
                     />
 
                 </div>
+
+            )}
+
+            {/* Error de eliminación. */}
+            {deleteError && (
+
+                <ErrorState
+                    title="Error al eliminar usuario"
+                    message={deleteError}
+                />
 
             )}
 
@@ -194,7 +260,7 @@ function Users() {
                             type="button"
                             className="btn btn-outline-primary btn-sm"
                             onClick={reload}
-                            disabled={loading}
+                            disabled={loading || deleting}
                         >
                             <i className="bi bi-arrow-clockwise me-2" />
                             Actualizar
@@ -208,13 +274,21 @@ function Users() {
 
                     <UsersFilters
                         filters={filters}
-                        loading={loading}
+                        loading={loading || deleting}
                         onApplyFilters={applyFilters}
                         onResetFilters={resetFilters}
                         onPerPageChange={changePerPage}
                     />
 
-                    {loading && (
+                    {deleting && (
+
+                        <LoadingState
+                            message="Eliminando usuario..."
+                        />
+
+                    )}
+
+                    {loading && !deleting && (
 
                         <LoadingState
                             message="Consultando usuarios..."
@@ -222,18 +296,19 @@ function Users() {
 
                     )}
 
-                    {!loading && error && (
+                    {!loading && !deleting && error && (
 
                         <ErrorState
                             title="Error al consultar usuarios"
                             message={error}
                             validationErrors={validationErrors}
                             onRetry={reload}
+                            loading={loading}
                         />
 
                     )}
 
-                    {!loading && !error && users.length === 0 && (
+                    {!loading && !deleting && !error && users.length === 0 && (
 
                         <EmptyState
                             title="No se encontraron usuarios"
@@ -242,30 +317,31 @@ function Users() {
 
                     )}
 
-                    {!loading && !error && users.length > 0 && (
+                    {!loading && !deleting && !error && users.length > 0 && (
 
                         <UsersTable
                             users={users}
                             sortBy={filters.sort_by}
                             sortDirection={filters.sort_direction}
                             onSort={changeSort}
-                            onView={formOpen ? undefined : handleView}
-                            onEdit={formOpen ? undefined : handleEdit}
-                            loading={loading}
+                            onView={busy ? undefined : handleView}
+                            onEdit={busy ? undefined : handleEdit}
+                            onDelete={busy ? undefined : handleDelete}
+                            loading={loading || deleting}
                         />
 
                     )}
 
                 </div>
 
-                {!loading && !error && (
+                {!loading && !deleting && !error && (
 
                     <div className="card-footer bg-white py-3">
 
                         <Pagination
                             pagination={pagination}
                             onPageChange={changePage}
-                            disabled={loading}
+                            disabled={loading || deleting}
                         />
 
                     </div>

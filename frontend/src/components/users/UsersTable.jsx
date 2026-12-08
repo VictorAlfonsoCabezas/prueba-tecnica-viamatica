@@ -43,6 +43,7 @@ function UsersTable({
     onSort,
     onView,
     onEdit,
+    onDelete,
     loading = false,
 }) {
 
@@ -176,7 +177,8 @@ function UsersTable({
                         className="btn btn-outline-danger"
                         title="Eliminar usuario"
                         aria-label="Eliminar usuario"
-                        disabled
+                        onClick={() => onDelete(user)}
+                        disabled={loading || !onDelete}
                     >
                         <i className="bi bi-trash" />
                     </button>
