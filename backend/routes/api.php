@@ -87,6 +87,13 @@ Route::middleware([
     // en los componentes implementados anteriormente.
     Route::apiResource('users', UserController::class);
 
+    // Desbloquear una cuenta de usuario.
+    Route::patch(
+        'users/{user}/unlock',
+        [UserController::class, 'unlock']
+    )->name('users.unlock');
+
+
     // Obtener estadísticas del panel administrativo.
     Route::get(
         '/dashboard/statistics',

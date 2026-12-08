@@ -23,8 +23,7 @@ class UserService
     public function __construct(
         private EmailGeneratorService $emailGenerator,
         private AuditService $auditService
-    ) {
-    }
+    ) {}
 
     /**
      * Crear una persona y su cuenta de usuario.
@@ -100,9 +99,7 @@ class UserService
 
                     // 7. Retornar el usuario con sus relaciones.
                     return $user->load(['person', 'roles']);
-
                 }, 3);
-
             } catch (UniqueConstraintViolationException $e) {
 
                 // Identificar la restricción que produjo el error.
@@ -215,9 +212,7 @@ class UserService
                 );
 
                 return $user->load(['person', 'roles']);
-
             }, 3);
-
         } catch (UniqueConstraintViolationException $e) {
 
             $this->handleUniqueViolation($e);
@@ -281,7 +276,68 @@ class UserService
 
             // Eliminar lógicamente los datos personales.
             $user->person()->delete();
+        }, 3);
+    }
 
+    /**
+     * Desbloquear una cuenta de usuario.
+     */
+    public function unlock(
+        User $target,
+        User $actor,
+        ?Request $request = null
+    ): User {
+
+        return DB::transaction(function () use (
+            $target,
+            $actor,
+            $request
+        ) {
+
+            // 1. Bloquear el registro durante la transacción.
+            // Evita conflictos con intentos de login simultáneos.
+            $user = User::whereKey($target->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // 2. Verificar los permisos del administrador.
+            Gate::forUser($actor)->authorize('unlock', $user);
+
+            // 3. Verificar que la cuenta esté bloqueada.
+            // No debemos habilitar cuentas inactivas.
+            if (!$user->isLocked()) {
+
+                throw ValidationException::withMessages([
+                    'status' => [
+                        'La cuenta no se encuentra bloqueada.',
+                    ],
+                ]);
+            }
+
+            // 4. Restablecer el estado de la cuenta.
+            $user->status = User::STATUS_ACTIVE;
+
+            // 5. Reiniciar el contador de intentos fallidos.
+            $user->failed_attempts = 0;
+
+            // 6. Eliminar la fecha de bloqueo.
+            $user->locked_at = null;
+
+            // 7. Guardar los cambios.
+            $user->save();
+
+            // 8. Registrar la acción administrativa.
+            $this->auditService->record(
+                event: 'ACCOUNT_UNLOCKED',
+                result: 'SUCCESS',
+                userId: $actor->id,
+                targetUserId: $user->id,
+                description: 'Cuenta desbloqueada por un administrador.',
+                request: $request
+            );
+
+            // 9. Retornar el usuario actualizado.
+            return $user->load(['person', 'roles']);
         }, 3);
     }
 

@@ -218,4 +218,28 @@ class UserController extends Controller
             'message' => 'Usuario eliminado correctamente.',
         ], 200);
     }
+
+    /**
+     * Desbloquear una cuenta de usuario.
+     *
+     * PATCH /api/users/{user}/unlock
+     */
+    public function unlock(
+        Request $request,
+        User $user
+    ) {
+
+        // Delegar las reglas de negocio al servicio.
+        $updatedUser = $this->userService->unlock(
+            $user,
+            $request->user(),
+            $request
+        );
+
+        // Retornar los datos actualizados del usuario.
+        return (new UserResource($updatedUser))
+            ->additional([
+                'message' => 'Cuenta desbloqueada correctamente.',
+            ]);
+    }
 }
