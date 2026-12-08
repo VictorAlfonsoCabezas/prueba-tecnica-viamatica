@@ -1,0 +1,18 @@
+# Dependencias del backend
+/backend/vendor/
+
+# Dependencias y compilación del frontend
+/frontend/node_modules/
+/frontend/dist/
+
+# Variables de entorno y secretos
+**/.env
+**/.env.*
+!**/.env.example
+
+# Logs
+*.log
+
+# Configuración de editores
+.vscode/
+.idea/
