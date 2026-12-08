@@ -1,6 +1,8 @@
+import { useState, useEffect } from 'react';
 import { useAuth } from '../../hooks/useAuth';
+import authService from '../../services/authService';
 
-// Formatear fechas recibidas desde Laravel.
+// Formatear fechas en horario de Ecuador.
 function formatDate(value) {
 
     if (!value) {
@@ -20,15 +22,76 @@ function formatDate(value) {
 
 function Home() {
 
-    // Obtener los datos del usuario autenticado.
     const { user } = useAuth();
 
-    const person = user?.person;
+    const [security, setSecurity] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [reloadKey, setReloadKey] = useState(0);
 
+    // Consultar información histórica desde Laravel.
+    useEffect(() => {
+
+        let active = true;
+
+        const fetchInformation = async () => {
+
+            try {
+
+                const response = await authService.me();
+
+                if (!active) return;
+
+                if (!response.security) {
+                    throw new Error(
+                        'Información de seguridad no disponible.'
+                    );
+                }
+
+                setSecurity(response.security);
+                setError('');
+
+            } catch (requestError) {
+
+                if (!active) return;
+
+                setSecurity(null);
+
+                setError(
+                    requestError.response?.data?.message ??
+                    'No fue posible consultar la información.'
+                );
+
+            } finally {
+
+                if (active) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        fetchInformation();
+
+        return () => {
+            active = false;
+        };
+
+    }, [reloadKey, user?.id]);
+
+    const reload = () => {
+
+        setLoading(true);
+        setError('');
+
+        setReloadKey(previous => previous + 1);
+    };
+
+    const person = user?.person;
     const roles = user?.roles ?? [];
 
     // Información personal y de la cuenta.
     const fields = [
+
         ['Nombres', [
             person?.first_name,
             person?.second_name,
@@ -52,92 +115,139 @@ function Home() {
         ['Roles', roles.map(role => role.name).join(', ')],
     ];
 
+    const indicators = [
+
+        {
+            title: 'Sesión actual',
+            value: formatDate(security?.current_login_at),
+            icon: 'bi-person-check',
+            color: 'success',
+        },
+
+        {
+            title: 'Último inicio de sesión anterior',
+            value: formatDate(security?.previous_login_at),
+            icon: 'bi-clock-history',
+            color: 'primary',
+        },
+
+        {
+            title: 'Intentos fallidos históricos',
+            value: security?.failed_attempts_total,
+            icon: 'bi-shield-exclamation',
+            color: 'warning',
+        },
+    ];
+
     return (
 
         <div className="container-fluid px-0">
 
-            {/* Encabezado de bienvenida. */}
             <div className="mb-4">
 
                 <h1 className="h3 fw-bold">
-
                     Bienvenido, {user?.name}
-
                 </h1>
 
                 <p className="text-muted">
-
                     Consulte su información personal
                     y el estado de su cuenta.
-
                 </p>
 
             </div>
 
+            {/* Estado de carga. */}
+            {loading && (
+
+                <div
+                    className="text-center py-4"
+                    role="status"
+                >
+
+                    <span
+                        className="spinner-border text-primary"
+                        aria-hidden="true"
+                    />
+
+                    <p className="text-muted mt-2">
+                        Consultando información...
+                    </p>
+
+                </div>
+
+            )}
+
+            {/* Estado de error. */}
+            {!loading && error && (
+
+                <div
+                    className="alert alert-danger"
+                    role="alert"
+                >
+
+                    <p>{error}</p>
+
+                    <button
+                        type="button"
+                        className="btn btn-outline-danger btn-sm"
+                        onClick={reload}
+                    >
+                        Reintentar
+                    </button>
+
+                </div>
+
+            )}
+
             {/* Indicadores de seguridad. */}
-            <div className="row g-3 mb-4">
+            {!loading && !error && security && (
 
-                <div className="col-12 col-md-6">
+                <div className="row g-3 mb-4">
 
-                    <div className="card border-0 shadow-sm h-100">
+                    {indicators.map(indicator => (
 
-                        <div className="card-body">
+                        <div
+                            key={indicator.title}
+                            className="col-12 col-md-4"
+                        >
 
-                            <i
-                                className="bi bi-clock-history
-                                           text-primary fs-3"
-                                aria-hidden="true"
-                            />
+                            <div className="card border-0 shadow-sm h-100">
 
-                            <h2 className="h6 text-muted mt-3">
+                                <div className="card-body">
 
-                                Último inicio de sesión
+                                    <i
+                                        className={`
+                                            bi
+                                            ${indicator.icon}
+                                            text-${indicator.color}
+                                            fs-3
+                                        `}
+                                        aria-hidden="true"
+                                    />
 
-                            </h2>
+                                    <h2 className="h6 text-muted mt-3">
 
-                            <p className="fw-bold mb-0">
+                                        {indicator.title}
 
-                                {formatDate(user?.last_login_at)}
+                                    </h2>
 
-                            </p>
+                                    <p className="fw-bold mb-0">
 
-                        </div>
+                                        {indicator.value ?? 'Sin registro'}
 
-                    </div>
+                                    </p>
 
-                </div>
+                                </div>
 
-                <div className="col-12 col-md-6">
-
-                    <div className="card border-0 shadow-sm h-100">
-
-                        <div className="card-body">
-
-                            <i
-                                className="bi bi-shield-exclamation
-                                           text-warning fs-3"
-                                aria-hidden="true"
-                            />
-
-                            <h2 className="h6 text-muted mt-3">
-
-                                Intentos fallidos consecutivos
-
-                            </h2>
-
-                            <p className="h3 fw-bold mb-0">
-
-                                {user?.failed_attempts ?? 0}
-
-                            </p>
+                            </div>
 
                         </div>
 
-                    </div>
+                    ))}
 
                 </div>
 
-            </div>
+            )}
 
             {/* Información del usuario. */}
             <div className="card border-0 shadow-sm">
@@ -146,7 +256,10 @@ function Home() {
 
                     <h2 className="h5 mb-0">
 
-                        <i className="bi bi-person-circle me-2" />
+                        <i
+                            className="bi bi-person-circle me-2"
+                            aria-hidden="true"
+                        />
 
                         Información de mi cuenta
 
@@ -166,15 +279,11 @@ function Home() {
                             >
 
                                 <dt className="text-muted small">
-
                                     {label}
-
                                 </dt>
 
                                 <dd className="fw-semibold text-break">
-
                                     {value || 'No registrado'}
-
                                 </dd>
 
                             </div>
@@ -188,7 +297,6 @@ function Home() {
             </div>
 
         </div>
-
     );
 }
 
