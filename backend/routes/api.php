@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\UserImportController;
+use App\Http\Controllers\Api\MenuController;
 
 /*
 |--------------------------------------------------------------------------
@@ -105,4 +106,8 @@ Route::middleware([
         '/dashboard/statistics',
         [DashboardController::class, 'statistics']
     )->name('dashboard.statistics');
+
+    // Obtener las opciones de menú autorizadas.
+    Route::get('menu', [MenuController::class, 'index'])
+        ->name('menu.index');
 });
