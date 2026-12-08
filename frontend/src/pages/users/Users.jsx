@@ -1,14 +1,12 @@
 import { useState } from 'react';
 
-// Hook de usuarios.
 import { useUsers } from '../../hooks/useUsers';
 
-// Componentes de usuarios.
 import UsersFilters from '../../components/users/UsersFilters';
 import UsersTable from '../../components/users/UsersTable';
 import CreateUserForm from '../../components/users/CreateUserForm';
+import UserDetails from '../../components/users/UserDetails';
 
-// Componentes reutilizables.
 import Pagination from '../../components/common/Pagination';
 import LoadingState from '../../components/common/LoadingState';
 import ErrorState from '../../components/common/ErrorState';
@@ -16,13 +14,11 @@ import EmptyState from '../../components/common/EmptyState';
 
 function Users() {
 
-    // Controlar la visualización del formulario.
+    // Estados de los formularios.
     const [showCreateForm, setShowCreateForm] = useState(false);
-
-    // Mensaje de operación exitosa.
+    const [selectedUserId, setSelectedUserId] = useState(null);
     const [successMessage, setSuccessMessage] = useState('');
 
-    // Obtener información y funciones del hook.
     const {
         users,
         loading,
@@ -38,16 +34,17 @@ function Users() {
         changeSort,
     } = useUsers();
 
-    // Abrir el formulario de registro.
+    // Abrir formulario de creación.
     const handleCreate = () => {
 
         setSuccessMessage('');
+        setSelectedUserId(null);
         setShowCreateForm(true);
 
     };
 
-    // Cerrar el formulario después de registrar.
-    const handleCreateSuccess = (response) => {
+    // Registro exitoso.
+    const handleCreateSuccess = response => {
 
         setShowCreateForm(false);
 
@@ -55,8 +52,15 @@ function Users() {
             response.message ?? 'Usuario creado correctamente.'
         );
 
-        // Actualizar el listado de usuarios.
         reload();
+
+    };
+
+    // Consultar usuario seleccionado.
+    const handleView = userId => {
+
+        setSuccessMessage('');
+        setSelectedUserId(userId);
 
     };
 
@@ -64,7 +68,7 @@ function Users() {
 
         <div className="container-fluid px-0">
 
-            {/* Encabezado de la página. */}
+            {/* Encabezado. */}
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
 
                 <div>
@@ -79,23 +83,19 @@ function Users() {
 
                 </div>
 
-                {/* Botón para crear usuarios. */}
                 <button
                     type="button"
                     className="btn btn-primary"
                     onClick={handleCreate}
                     disabled={showCreateForm}
                 >
-
                     <i className="bi bi-person-plus me-2" />
-
                     Nuevo usuario
-
                 </button>
 
             </div>
 
-            {/* Mensaje de operación exitosa. */}
+            {/* Mensaje exitoso. */}
             {successMessage && (
 
                 <div
@@ -118,7 +118,7 @@ function Users() {
 
             )}
 
-            {/* Formulario de creación de usuarios. */}
+            {/* Formulario de creación. */}
             {showCreateForm && (
 
                 <CreateUserForm
@@ -128,7 +128,18 @@ function Users() {
 
             )}
 
-            {/* Tarjeta principal del listado. */}
+            {/* Información del usuario seleccionado. */}
+            {selectedUserId !== null && (
+
+                <UserDetails
+                    key={selectedUserId}
+                    userId={selectedUserId}
+                    onClose={() => setSelectedUserId(null)}
+                />
+
+            )}
+
+            {/* Listado de usuarios. */}
             <div className="card border-0 shadow-sm">
 
                 <div className="card-header bg-white py-3">
@@ -136,25 +147,18 @@ function Users() {
                     <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
 
                         <h2 className="h5 mb-0">
-
                             <i className="bi bi-people me-2" />
-
                             Listado de usuarios
-
                         </h2>
 
-                        {/* Actualizar listado. */}
                         <button
                             type="button"
                             className="btn btn-outline-primary btn-sm"
                             onClick={reload}
                             disabled={loading}
                         >
-
                             <i className="bi bi-arrow-clockwise me-2" />
-
                             Actualizar
-
                         </button>
 
                     </div>
@@ -163,7 +167,6 @@ function Users() {
 
                 <div className="card-body">
 
-                    {/* Filtros de búsqueda. */}
                     <UsersFilters
                         filters={filters}
                         loading={loading}
@@ -172,7 +175,6 @@ function Users() {
                         onPerPageChange={changePerPage}
                     />
 
-                    {/* Estado de carga. */}
                     {loading && (
 
                         <LoadingState
@@ -181,7 +183,6 @@ function Users() {
 
                     )}
 
-                    {/* Estado de error. */}
                     {!loading && error && (
 
                         <ErrorState
@@ -189,23 +190,19 @@ function Users() {
                             message={error}
                             validationErrors={validationErrors}
                             onRetry={reload}
-                            loading={loading}
                         />
 
                     )}
 
-                    {/* Estado sin resultados. */}
                     {!loading && !error && users.length === 0 && (
 
                         <EmptyState
                             title="No se encontraron usuarios"
                             message="No existen registros que coincidan con los criterios seleccionados."
-                            icon="bi-search"
                         />
 
                     )}
 
-                    {/* Tabla de usuarios. */}
                     {!loading && !error && users.length > 0 && (
 
                         <UsersTable
@@ -213,6 +210,7 @@ function Users() {
                             sortBy={filters.sort_by}
                             sortDirection={filters.sort_direction}
                             onSort={changeSort}
+                            onView={showCreateForm ? undefined : handleView}
                             loading={loading}
                         />
 
@@ -220,7 +218,6 @@ function Users() {
 
                 </div>
 
-                {/* Paginación. */}
                 {!loading && !error && (
 
                     <div className="card-footer bg-white py-3">
@@ -240,7 +237,6 @@ function Users() {
         </div>
 
     );
-
 }
 
 export default Users;
