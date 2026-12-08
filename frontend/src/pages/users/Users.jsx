@@ -1,9 +1,12 @@
-// Hook encargado de administrar las consultas.
+import { useState } from 'react';
+
+// Hook de usuarios.
 import { useUsers } from '../../hooks/useUsers';
 
-// Componentes especializados de usuarios.
+// Componentes de usuarios.
 import UsersFilters from '../../components/users/UsersFilters';
 import UsersTable from '../../components/users/UsersTable';
+import CreateUserForm from '../../components/users/CreateUserForm';
 
 // Componentes reutilizables.
 import Pagination from '../../components/common/Pagination';
@@ -11,65 +14,58 @@ import LoadingState from '../../components/common/LoadingState';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
 
-
-/**
- * Página administrativa de usuarios.
- *
- * Centraliza la comunicación entre
- * los componentes visuales y el hook.
- */
 function Users() {
 
-    /*
-    |--------------------------------------------------------------------------
-    | Obtener información y funciones del hook
-    |--------------------------------------------------------------------------
-    */
+    // Controlar la visualización del formulario.
+    const [showCreateForm, setShowCreateForm] = useState(false);
 
+    // Mensaje de operación exitosa.
+    const [successMessage, setSuccessMessage] = useState('');
+
+    // Obtener información y funciones del hook.
     const {
-
-        // Información de los usuarios.
         users,
-
-        // Estados de la consulta.
         loading,
         error,
-
-        // Errores de validación enviados por Laravel.
         validationErrors,
-
-        // Información de paginación y filtros.
         pagination,
         filters,
-
-        // Recargar el listado.
         reload,
-
-        // Funciones de paginación.
         changePage,
         changePerPage,
-
-        // Funciones de búsqueda.
         applyFilters,
         resetFilters,
-
-        // Función de ordenamiento.
         changeSort,
-
     } = useUsers();
 
+    // Abrir el formulario de registro.
+    const handleCreate = () => {
+
+        setSuccessMessage('');
+        setShowCreateForm(true);
+
+    };
+
+    // Cerrar el formulario después de registrar.
+    const handleCreateSuccess = (response) => {
+
+        setShowCreateForm(false);
+
+        setSuccessMessage(
+            response.message ?? 'Usuario creado correctamente.'
+        );
+
+        // Actualizar el listado de usuarios.
+        reload();
+
+    };
 
     return (
 
         <div className="container-fluid px-0">
 
-            {/* ==========================================
-                ENCABEZADO
-                ========================================== */}
-
-            <div className="d-flex flex-wrap
-                            justify-content-between
-                            align-items-center gap-3 mb-4">
+            {/* Encabezado de la página. */}
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
 
                 <div>
 
@@ -78,19 +74,17 @@ function Users() {
                     </h1>
 
                     <p className="text-muted mb-0">
-
                         Administración de usuarios del sistema.
-
                     </p>
 
                 </div>
 
-
-                {/* Se habilitará durante el CRUD. */}
+                {/* Botón para crear usuarios. */}
                 <button
                     type="button"
                     className="btn btn-primary"
-                    disabled
+                    onClick={handleCreate}
+                    disabled={showCreateForm}
                 >
 
                     <i className="bi bi-person-plus me-2" />
@@ -101,18 +95,45 @@ function Users() {
 
             </div>
 
+            {/* Mensaje de operación exitosa. */}
+            {successMessage && (
 
-            {/* ==========================================
-                TARJETA PRINCIPAL
-                ========================================== */}
+                <div
+                    className="alert alert-success alert-dismissible"
+                    role="status"
+                >
 
+                    <i className="bi bi-check-circle me-2" />
+
+                    {successMessage}
+
+                    <button
+                        type="button"
+                        className="btn-close"
+                        aria-label="Cerrar mensaje"
+                        onClick={() => setSuccessMessage('')}
+                    />
+
+                </div>
+
+            )}
+
+            {/* Formulario de creación de usuarios. */}
+            {showCreateForm && (
+
+                <CreateUserForm
+                    onSuccess={handleCreateSuccess}
+                    onCancel={() => setShowCreateForm(false)}
+                />
+
+            )}
+
+            {/* Tarjeta principal del listado. */}
             <div className="card border-0 shadow-sm">
 
                 <div className="card-header bg-white py-3">
 
-                    <div className="d-flex flex-wrap
-                                    justify-content-between
-                                    align-items-center gap-2">
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
 
                         <h2 className="h5 mb-0">
 
@@ -122,8 +143,7 @@ function Users() {
 
                         </h2>
 
-
-                        {/* Recargar la consulta actual. */}
+                        {/* Actualizar listado. */}
                         <button
                             type="button"
                             className="btn btn-outline-primary btn-sm"
@@ -141,13 +161,9 @@ function Users() {
 
                 </div>
 
-
                 <div className="card-body">
 
-                    {/* ==================================
-                        FILTROS DE BÚSQUEDA
-                        ================================== */}
-
+                    {/* Filtros de búsqueda. */}
                     <UsersFilters
                         filters={filters}
                         loading={loading}
@@ -156,11 +172,7 @@ function Users() {
                         onPerPageChange={changePerPage}
                     />
 
-
-                    {/* ==================================
-                        ESTADO DE CARGA
-                        ================================== */}
-
+                    {/* Estado de carga. */}
                     {loading && (
 
                         <LoadingState
@@ -169,11 +181,7 @@ function Users() {
 
                     )}
 
-
-                    {/* ==================================
-                        ESTADO DE ERROR
-                        ================================== */}
-
+                    {/* Estado de error. */}
                     {!loading && error && (
 
                         <ErrorState
@@ -186,11 +194,7 @@ function Users() {
 
                     )}
 
-
-                    {/* ==================================
-                        ESTADO SIN RESULTADOS
-                        ================================== */}
-
+                    {/* Estado sin resultados. */}
                     {!loading && !error && users.length === 0 && (
 
                         <EmptyState
@@ -201,11 +205,7 @@ function Users() {
 
                     )}
 
-
-                    {/* ==================================
-                        TABLA DE USUARIOS
-                        ================================== */}
-
+                    {/* Tabla de usuarios. */}
                     {!loading && !error && users.length > 0 && (
 
                         <UsersTable
@@ -220,11 +220,7 @@ function Users() {
 
                 </div>
 
-
-                {/* ==========================================
-                    PAGINACIÓN
-                    ========================================== */}
-
+                {/* Paginación. */}
                 {!loading && !error && (
 
                     <div className="card-footer bg-white py-3">
