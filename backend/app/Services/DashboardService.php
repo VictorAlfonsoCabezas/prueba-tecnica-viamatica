@@ -3,89 +3,169 @@
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
-/**
- * Servicio encargado de generar las estadísticas
- * del panel administrativo.
- */
 class DashboardService
 {
     /**
-     * Obtener los indicadores de usuarios administrables.
-     *
-     * Se excluyen los usuarios con rol ADMIN,
-     * siguiendo las reglas del listado de usuarios.
-     *
-     * @return array
+     * Obtener estadísticas del dashboard administrativo.
      */
     public function getStatistics(): array
     {
-        /*
-        |--------------------------------------------------------------------------
-        | Consultar estadísticas de usuarios
-        |--------------------------------------------------------------------------
-        |
-        | Utilizamos una consulta agregada para obtener
-        | todos los indicadores en una sola operación.
-        |
-        */
+        // Utilizar el procedimiento almacenado en MySQL.
+        if (DB::connection()->getDriverName() === 'mysql') {
 
+            $statistics = DB::select(
+                'CALL sp_dashboard_statistics()'
+            )[0] ?? null;
+
+            return $this->formatStatistics(
+                (array) $statistics
+            );
+        }
+
+        // Consulta equivalente para SQLite y pruebas.
+        return $this->getPortableStatistics();
+    }
+
+    /**
+     * Obtener estadísticas mediante consultas portables.
+     */
+    private function getPortableStatistics(): array
+    {
         $statistics = User::query()
 
-            // Excluir usuarios con rol ADMIN.
             ->whereDoesntHave('roles', function ($query) {
 
                 $query->where('roles.name', 'ADMIN');
 
             })
 
-            // Contabilizar todos los usuarios administrables.
             ->selectRaw('COUNT(*) AS total_users')
 
-            // Contabilizar usuarios activos.
             ->selectRaw(
-                'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS active_users',
+                'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END)
+                AS active_users',
                 [User::STATUS_ACTIVE]
             )
 
-            // Contabilizar usuarios inactivos.
             ->selectRaw(
-                'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS inactive_users',
+                'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END)
+                AS inactive_users',
                 [User::STATUS_INACTIVE]
             )
 
-            // Contabilizar usuarios bloqueados.
             ->selectRaw(
-                'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS locked_users',
+                'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END)
+                AS locked_users',
                 [User::STATUS_LOCKED]
             )
 
-            // Ejecutar la consulta.
             ->first();
 
+        // Contabilizar sesiones vigentes y no revocadas.
+        $activeSessions = DB::table('user_sessions as s')
 
-        /*
-        |--------------------------------------------------------------------------
-        | Construir la respuesta
-        |--------------------------------------------------------------------------
-        |
-        | Convertimos los valores a enteros para garantizar
-        | que la API siempre retorne valores numéricos.
-        |
-        | Si no existen usuarios, SUM puede retornar NULL.
-        | En ese caso retornamos cero.
-        |
-        */
+            ->join(
+                'users as u',
+                'u.id',
+                '=',
+                's.user_id'
+            )
 
+            ->join(
+                'personal_access_tokens as t',
+                't.id',
+                '=',
+                's.personal_access_token_id'
+            )
+
+            ->whereColumn(
+                's.active_user_id',
+                's.user_id'
+            )
+
+            ->whereNull('s.logout_at')
+
+            ->whereNull('s.revoked_at')
+
+            ->where('s.expires_at', '>', now())
+
+            ->where(function ($query) {
+
+                $query->whereNull('t.expires_at')
+
+                    ->orWhere(
+                        't.expires_at',
+                        '>',
+                        now()
+                    );
+
+            })
+
+            ->whereNull('u.deleted_at')
+
+            ->where('u.status', User::STATUS_ACTIVE)
+
+            ->count();
+
+        // Total histórico de sesiones.
+        $totalSessions = DB::table('user_sessions')
+            ->count();
+
+        // Total histórico de intentos fallidos.
+        $failedAttempts = DB::table('audit_logs')
+
+            ->where('event', 'LOGIN_FAILED')
+
+            ->count();
+
+        return $this->formatStatistics([
+
+            'total_users' => $statistics->total_users ?? 0,
+
+            'active_users' => $statistics->active_users ?? 0,
+
+            'inactive_users' => $statistics->inactive_users ?? 0,
+
+            'locked_users' => $statistics->locked_users ?? 0,
+
+            'active_sessions' => $activeSessions,
+
+            'total_sessions' => $totalSessions,
+
+            'failed_attempts' => $failedAttempts,
+
+        ]);
+    }
+
+    /**
+     * Garantizar una respuesta consistente de la API.
+     */
+    private function formatStatistics(array $statistics): array
+    {
         return [
 
-            'total_users' => (int) ($statistics->total_users ?? 0),
+            'total_users' =>
+                (int) ($statistics['total_users'] ?? 0),
 
-            'active_users' => (int) ($statistics->active_users ?? 0),
+            'active_users' =>
+                (int) ($statistics['active_users'] ?? 0),
 
-            'inactive_users' => (int) ($statistics->inactive_users ?? 0),
+            'inactive_users' =>
+                (int) ($statistics['inactive_users'] ?? 0),
 
-            'locked_users' => (int) ($statistics->locked_users ?? 0),
+            'locked_users' =>
+                (int) ($statistics['locked_users'] ?? 0),
+
+            'active_sessions' =>
+                (int) ($statistics['active_sessions'] ?? 0),
+
+            'total_sessions' =>
+                (int) ($statistics['total_sessions'] ?? 0),
+
+            'failed_attempts' =>
+                (int) ($statistics['failed_attempts'] ?? 0),
 
         ];
     }
