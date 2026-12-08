@@ -7,8 +7,9 @@ import {
 // Protectores de rutas.
 import ProtectedRoute from '../components/auth/ProtectedRoute';
 import PublicRoute from '../components/auth/PublicRoute';
+import RoleRoute from '../components/auth/RoleRoute';
 
-// Layout administrativo.
+// Layout principal.
 import AdminLayout from '../layouts/AdminLayout';
 
 // Páginas de autenticación.
@@ -16,7 +17,8 @@ import Login from '../pages/auth/Login';
 import ForgotPassword from '../pages/auth/ForgotPassword';
 import ResetPassword from '../pages/auth/ResetPassword';
 
-// Páginas administrativas.
+// Páginas del sistema.
+import Home from '../pages/home/Home';
 import Dashboard from '../pages/dashboard/Dashboard';
 import Users from '../pages/users/Users';
 import NotFound from '../pages/errors/NotFound';
@@ -27,13 +29,13 @@ function AppRouter() {
 
         <Routes>
 
-            {/* Ruta principal */}
+            {/* Página inicial del sistema. */}
             <Route
                 path="/"
-                element={<Navigate to="/dashboard" replace />}
+                element={<Navigate to="/home" replace />}
             />
 
-            {/* Rutas públicas */}
+            {/* Rutas públicas. */}
             <Route element={<PublicRoute />}>
 
                 <Route
@@ -53,32 +55,50 @@ function AppRouter() {
 
             </Route>
 
-            {/* Rutas protegidas */}
+            {/* Rutas que requieren autenticación. */}
             <Route element={<ProtectedRoute />}>
 
                 <Route element={<AdminLayout />}>
 
+                    {/* Disponible para todos los usuarios. */}
                     <Route
-                        path="/dashboard"
-                        element={<Dashboard />}
+                        path="/home"
+                        element={<Home />}
                     />
 
+                    {/* Disponible únicamente para ADMIN. */}
                     <Route
-                        path="/users"
-                        element={<Users />}
-                    />
+                        element={
+                            <RoleRoute
+                                allowedRoles={['ADMIN']}
+                            />
+                        }
+                    >
+
+                        <Route
+                            path="/dashboard"
+                            element={<Dashboard />}
+                        />
+
+                        <Route
+                            path="/users"
+                            element={<Users />}
+                        />
+
+                    </Route>
 
                 </Route>
 
             </Route>
 
-            {/* Página no encontrada */}
+            {/* Página no encontrada. */}
             <Route
                 path="*"
                 element={<NotFound />}
             />
 
         </Routes>
+
     );
 }
 

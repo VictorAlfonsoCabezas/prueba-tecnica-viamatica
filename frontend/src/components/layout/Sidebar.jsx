@@ -1,69 +1,25 @@
-// Importamos NavLink desde React Router.
-//
-// A diferencia de Link, NavLink permite identificar
-// automáticamente si una ruta se encuentra activa.
 import { NavLink } from 'react-router-dom';
+import useMenu from '../../hooks/useMenu';
 
-// Calculamos el año actual fuera del componente.
-// Esto evita ejecutar una función impura
-// durante el renderizado de React.
+// Año utilizado en el pie del menú.
 const CURRENT_YEAR = new Date().getFullYear();
 
+// Rutas actualmente implementadas en React.
+const AVAILABLE_ROUTES = new Set([
+    '/home',
+    '/dashboard',
+    '/users',
+]);
 
-/**
- * ==========================================================
- * COMPONENTE: Sidebar
- * ==========================================================
- *
- * Componente encargado de mostrar el menú lateral
- * de navegación del sistema administrativo.
- *
- * Responsabilidades:
- *
- * - Mostrar las opciones de navegación.
- * - Identificar la página actualmente seleccionada.
- * - Permitir navegar sin recargar el navegador.
- * - Mantener centralizadas las opciones del menú.
- */
 function Sidebar({ onNavigate }) {
 
-    /*
-    |--------------------------------------------------------------------------
-    | Configuración de las opciones del menú
-    |--------------------------------------------------------------------------
-    */
-
-    // Definimos las opciones mediante un arreglo de objetos.
-    //
-    // Esto permitirá agregar nuevos módulos sin tener
-    // que duplicar el código HTML de cada opción.
-
-    const menuItems = [
-
-        {
-            id: 1,
-            title: 'Dashboard',
-            path: '/dashboard',
-            icon: 'bi-speedometer2',
-            enabled: true,
-        },
-
-        {
-            id: 2,
-            title: 'Usuarios',
-            path: '/users',
-            icon: 'bi-people',
-            enabled: true,
-        },
-
-    ];
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Renderizar el menú lateral
-    |--------------------------------------------------------------------------
-    */
+    // Consultar las opciones autorizadas desde Laravel.
+    const {
+        menu,
+        loading,
+        error,
+        reload,
+    } = useMenu();
 
     return (
 
@@ -73,7 +29,6 @@ function Sidebar({ onNavigate }) {
         >
 
             {/* Encabezado del menú lateral. */}
-
             <div className="sidebar-brand mb-4">
 
                 <h2 className="h4 fw-bold mb-1">
@@ -90,13 +45,7 @@ function Sidebar({ onNavigate }) {
 
             </div>
 
-
-            {/* Separador del encabezado. */}
-
             <hr className="border-secondary" />
-
-
-            {/* Título de la sección de navegación. */}
 
             <div className="small text-white-50 mb-3">
 
@@ -104,95 +53,148 @@ function Sidebar({ onNavigate }) {
 
             </div>
 
+            {/* Estado de carga. */}
+            {loading && (
 
-            {/* Contenedor de las opciones del menú. */}
+                <div
+                    className="text-white-50 small"
+                    role="status"
+                >
 
-            <nav
-                className="nav nav-pills flex-column gap-2"
-                aria-label="Menú principal"
-            >
+                    <span
+                        className="spinner-border spinner-border-sm me-2"
+                        aria-hidden="true"
+                    />
 
-                {/* Recorremos las opciones del arreglo. */}
+                    Cargando menú...
 
-                {menuItems.map((item) => (
+                </div>
 
-                    item.enabled ? (
+            )}
 
-                        // Opción de navegación habilitada.
+            {/* Error al consultar el menú. */}
+            {!loading && error && (
 
-                        <NavLink
-                            key={item.id}
-                            to={item.path}
-                            onClick={onNavigate}
-                            className={({ isActive }) =>
-                                `nav-link ${
-                                    isActive
-                                        ? 'active bg-primary text-white'
-                                        : 'text-white'
-                                }`
-                            }
-                        >
+                <div className="small" role="alert">
 
-                            {/* Icono de la opción. */}
+                    <p className="text-warning">
+                        {error}
+                    </p>
 
-                            <i className={`bi ${item.icon} me-2`} />
+                    <button
+                        type="button"
+                        className="btn btn-sm btn-outline-light"
+                        onClick={reload}
+                    >
+                        Reintentar
+                    </button>
 
+                </div>
 
-                            {/* Nombre de la opción. */}
+            )}
 
-                            {item.title}
+            {/* Usuario sin opciones autorizadas. */}
+            {!loading && !error && menu.length === 0 && (
 
-                        </NavLink>
+                <p className="small text-white-50">
 
-                    ) : (
+                    No tiene opciones de menú asignadas.
 
-                        // Opción pendiente de implementación.
-                        // Evitamos navegar hacia rutas inexistentes.
+                </p>
 
-                        <span
-                            key={item.id}
-                            className="nav-link text-white-50"
-                            aria-disabled="true"
-                        >
+            )}
 
-                            <i className={`bi ${item.icon} me-2`} />
+            {/* Opciones obtenidas desde la base de datos. */}
+            {!loading && !error && (
 
-                            {item.title}
+                <nav
+                    className="nav nav-pills flex-column gap-2"
+                    aria-label="Menú principal"
+                >
 
-                            <small className="ms-2">
-                                Próximamente
-                            </small>
+                    {menu.map(item => {
 
-                        </span>
+                        // Verificar si la página ya existe.
+                        const enabled = AVAILABLE_ROUTES.has(
+                            item.path
+                        );
 
-                    )
+                        // Los iconos de la base de datos
+                        // no incluyen el prefijo bi-.
+                        const icon = item.icon
+                            ? `bi-${item.icon}`
+                            : 'bi-circle';
 
-                ))}
+                        return enabled ? (
 
-            </nav>
+                            <NavLink
+                                key={item.id}
+                                to={item.path}
+                                end
+                                onClick={onNavigate}
+                                className={({ isActive }) =>
+                                    `nav-link ${
+                                        isActive
+                                            ? 'active bg-primary text-white'
+                                            : 'text-white'
+                                    }`
+                                }
+                            >
 
+                                <i
+                                    className={`bi ${icon} me-2`}
+                                    aria-hidden="true"
+                                />
+
+                                {item.name}
+
+                            </NavLink>
+
+                        ) : (
+
+                            <span
+                                key={item.id}
+                                className="nav-link text-white-50"
+                                aria-disabled="true"
+                            >
+
+                                <i
+                                    className={`bi ${icon} me-2`}
+                                    aria-hidden="true"
+                                />
+
+                                {item.name}
+
+                                <small className="ms-2">
+                                    Próximamente
+                                </small>
+
+                            </span>
+
+                        );
+
+                    })}
+
+                </nav>
+
+            )}
 
             {/* Pie del menú lateral. */}
-
             <div className="mt-auto pt-4">
 
                 <hr className="border-secondary" />
 
                 <small className="text-white-50">
 
-                    {/* Mostramos el año calculado previamente. */}
                     Viamatica © {CURRENT_YEAR}
 
                 </small>
+
             </div>
 
         </aside>
 
     );
-
 }
 
-
-// Exportamos el componente para utilizarlo
-// posteriormente dentro de AdminLayout.
 export default Sidebar;
