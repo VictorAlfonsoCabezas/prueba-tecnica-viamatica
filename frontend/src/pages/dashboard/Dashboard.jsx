@@ -1,136 +1,416 @@
-// Importamos useState para controlar el cierre de sesión.
-import { useState } from 'react';
-
-// Importamos nuestro hook de autenticación.
+// Importamos nuestro hook de autenticación
+// para recuperar los datos del usuario.
 import { useAuth } from '../../hooks/useAuth';
 
+
 /**
- * Página principal del sistema.
+ * ==========================================================
+ * INDICADORES ADMINISTRATIVOS
+ * ==========================================================
  *
- * Muestra información del usuario autenticado
- * y permite cerrar la sesión.
+ * Definimos la configuración visual de los indicadores.
+ *
+ * Posteriormente los valores serán recuperados
+ * desde el backend de Laravel.
+ *
+ * Utilizamos null para representar información
+ * que todavía no ha sido consultada.
+ */
+
+const dashboardIndicators = [
+
+    {
+        id: 1,
+        title: 'Total de usuarios',
+        value: null,
+        icon: 'bi-people',
+        color: 'primary',
+    },
+
+    {
+        id: 2,
+        title: 'Usuarios activos',
+        value: null,
+        icon: 'bi-person-check',
+        color: 'success',
+    },
+
+    {
+        id: 3,
+        title: 'Usuarios inactivos',
+        value: null,
+        icon: 'bi-person-x',
+        color: 'secondary',
+    },
+
+    {
+        id: 4,
+        title: 'Usuarios bloqueados',
+        value: null,
+        icon: 'bi-lock',
+        color: 'danger',
+    },
+
+];
+
+
+/**
+ * ==========================================================
+ * COMPONENTE: Dashboard
+ * ==========================================================
+ *
+ * Página principal del sistema administrativo.
+ *
+ * Responsabilidades:
+ *
+ * - Mostrar indicadores administrativos.
+ * - Mostrar información del usuario autenticado.
+ * - Presentar accesos rápidos a los módulos.
+ *
+ * El menú lateral y la barra superior son
+ * administrados por AdminLayout.
  */
 function Dashboard() {
 
-    // Recuperamos la información y funciones del contexto.
-    const {
-        user,
-        logout,
-        sessionError,
-    } = useAuth();
+    /*
+    |--------------------------------------------------------------------------
+    | Contexto de autenticación
+    |--------------------------------------------------------------------------
+    */
 
-    // Controlamos el estado del botón de cierre de sesión.
-    const [loggingOut, setLoggingOut] = useState(false);
+    // Recuperamos la información del usuario
+    // que inició sesión en el sistema.
 
-    /**
-     * Solicita a Laravel finalizar la sesión activa.
-     */
-    const handleLogout = async () => {
+    const { user } = useAuth();
 
-        // Evitamos solicitudes simultáneas.
-        if (loggingOut) {
-            return;
-        }
 
-        setLoggingOut(true);
-
-        try {
-
-            // Laravel revoca el token de autenticación.
-            await logout();
-
-        } catch {
-
-            // AuthContext administra el mensaje de error.
-
-        } finally {
-
-            // Restablecemos el estado del botón.
-            setLoggingOut(false);
-
-        }
-    };
+    /*
+    |--------------------------------------------------------------------------
+    | Renderizado del Dashboard
+    |--------------------------------------------------------------------------
+    */
 
     return (
 
-        <div className="min-vh-100 bg-light">
+        <div className="container-fluid px-0">
 
-            {/* Barra superior de navegación. */}
-            <nav className="navbar navbar-dark bg-primary">
 
-                <div className="container-fluid">
+            {/* =========================================
+                ENCABEZADO DE LA PÁGINA
+                ========================================= */}
 
-                    <span className="navbar-brand">
-                        Viamatica
-                    </span>
+            <div className="mb-4">
 
-                    {/* Botón para cerrar sesión. */}
-                    <button
-                        className="btn btn-outline-light"
-                        onClick={handleLogout}
-                        disabled={loggingOut}
-                    >
-                        <i className="bi bi-box-arrow-right me-2" />
+                <h1 className="h3 fw-bold mb-1">
 
-                        {loggingOut
-                            ? 'Cerrando sesión...'
-                            : 'Cerrar sesión'}
-                    </button>
-
-                </div>
-
-            </nav>
-
-            {/* Contenido principal del Dashboard. */}
-            <main className="container py-4">
-
-                <h1 className="h3 mb-4">
                     Dashboard
+
                 </h1>
 
-                {/* Mensajes de error de la sesión. */}
-                {sessionError && (
-                    <div className="alert alert-warning">
-                        {sessionError}
+                <p className="text-muted mb-0">
+
+                    Bienvenido al sistema administrativo Viamatica.
+
+                </p>
+
+            </div>
+
+
+            {/* =========================================
+                INDICADORES ADMINISTRATIVOS
+                ========================================= */}
+
+            <div className="row g-3 mb-4">
+
+                {dashboardIndicators.map((indicator) => (
+
+                    <div
+                        key={indicator.id}
+                        className="col-12 col-sm-6 col-xl-3"
+                    >
+
+                        <div className="card h-100">
+
+                            <div className="card-body p-4">
+
+                                <div className="d-flex
+                                                justify-content-between
+                                                align-items-start gap-2">
+
+                                    {/* Información del indicador. */}
+
+                                    <div>
+
+                                        <p className="text-muted
+                                                      small mb-2">
+
+                                            {indicator.title}
+
+                                        </p>
+
+                                        <h2 className="h3 fw-bold mb-1">
+
+                                            {indicator.value ?? '—'}
+
+                                        </h2>
+
+                                    </div>
+
+
+                                    {/* Icono dinámico del indicador. */}
+
+                                    <div
+                                        className={`
+                                            rounded-3
+                                            p-3
+                                            bg-${indicator.color}
+                                            bg-opacity-10
+                                            text-${indicator.color}
+                                        `}
+                                    >
+
+                                        <i
+                                            className={`
+                                                bi
+                                                ${indicator.icon}
+                                                fs-4
+                                            `}
+                                            aria-hidden="true"
+                                        />
+
+                                    </div>
+
+                                </div>
+
+
+                                {/* Estado de la información. */}
+
+                                <small className="text-muted">
+
+                                    Pendiente de integración
+
+                                </small>
+
+                            </div>
+
+                        </div>
+
                     </div>
-                )}
 
-                {/* Información del usuario autenticado. */}
-                <div className="card border-0 shadow-sm">
+                ))}
 
-                    <div className="card-body p-4">
+            </div>
 
-                        <h2 className="h4">
-                            Bienvenido, {user?.name}
-                        </h2>
 
-                        <p className="text-muted">
-                            Ha iniciado sesión correctamente.
-                        </p>
+            {/* =========================================
+                INFORMACIÓN Y ACCESOS RÁPIDOS
+                ========================================= */}
 
-                        <hr />
+            <div className="row g-4">
 
-                        <p>
-                            <strong>ID:</strong> {user?.id}
-                        </p>
 
-                        <p>
-                            <strong>Usuario:</strong> {user?.username}
-                        </p>
+                {/* =====================================
+                    INFORMACIÓN DE LA SESIÓN
+                    ===================================== */}
 
-                        <p className="mb-0">
-                            <strong>Correo:</strong> {user?.email}
-                        </p>
+                <div className="col-12 col-lg-7">
+
+                    <div className="card h-100">
+
+                        <div className="card-header bg-white py-3">
+
+                            <h2 className="h6 fw-semibold mb-0">
+
+                                <i className="bi bi-person-circle me-2" />
+
+                                Información de la sesión
+
+                            </h2>
+
+                        </div>
+
+                        <div className="card-body p-4">
+
+
+                            {/* Estado de autenticación. */}
+
+                            <div
+                                className="alert alert-success"
+                                role="status"
+                            >
+
+                                <i className="bi bi-shield-check me-2" />
+
+                                Sesión autenticada correctamente.
+
+                            </div>
+
+
+                            {/* Información del usuario. */}
+
+                            <div className="row g-3">
+
+                                <div className="col-12 col-md-6">
+
+                                    <small className="text-muted">
+
+                                        Identificador
+
+                                    </small>
+
+                                    <div className="fw-semibold">
+
+                                        {user?.id ?? 'No disponible'}
+
+                                    </div>
+
+                                </div>
+
+
+                                <div className="col-12 col-md-6">
+
+                                    <small className="text-muted">
+
+                                        Nombre de usuario
+
+                                    </small>
+
+                                    <div className="fw-semibold">
+
+                                        {user?.username ?? 'No disponible'}
+
+                                    </div>
+
+                                </div>
+
+
+                                <div className="col-12">
+
+                                    <small className="text-muted">
+
+                                        Nombre completo
+
+                                    </small>
+
+                                    <div className="fw-semibold">
+
+                                        {user?.name ?? 'No disponible'}
+
+                                    </div>
+
+                                </div>
+
+
+                                <div className="col-12">
+
+                                    <small className="text-muted">
+
+                                        Correo electrónico
+
+                                    </small>
+
+                                    <div className="fw-semibold text-break">
+
+                                        {user?.email ?? 'No disponible'}
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
 
                     </div>
 
                 </div>
 
-            </main>
+
+                {/* =====================================
+                    ACCESOS RÁPIDOS
+                    ===================================== */}
+
+                <div className="col-12 col-lg-5">
+
+                    <div className="card h-100">
+
+                        <div className="card-header bg-white py-3">
+
+                            <h2 className="h6 fw-semibold mb-0">
+
+                                <i className="bi bi-grid me-2" />
+
+                                Accesos rápidos
+
+                            </h2>
+
+                        </div>
+
+                        <div className="card-body p-4">
+
+
+                            {/* Acceso al módulo de usuarios.
+                                Se habilitará cuando exista
+                                la ruta correspondiente. */}
+
+                            <button
+                                type="button"
+                                className="btn btn-outline-primary
+                                           w-100 text-start p-3"
+                                disabled
+                            >
+
+                                <div className="d-flex
+                                                align-items-center gap-3">
+
+                                    <i className="bi bi-people fs-3" />
+
+                                    <div className="flex-grow-1">
+
+                                        <div className="fw-semibold">
+
+                                            Administración de usuarios
+
+                                        </div>
+
+                                        <small className="d-block">
+
+                                            Crear, consultar y actualizar
+                                            usuarios.
+
+                                        </small>
+
+                                    </div>
+
+                                    <i className="bi bi-chevron-right" />
+
+                                </div>
+
+                            </button>
+
+
+                            <p className="text-muted small mt-3 mb-0">
+
+                                El módulo estará disponible en la
+                                siguiente fase de implementación.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
 
         </div>
+
     );
+
 }
 
-// Exportamos nuestra página principal.
+
+// Exportamos la página para utilizarla
+// desde nuestro administrador de rutas.
 export default Dashboard;
