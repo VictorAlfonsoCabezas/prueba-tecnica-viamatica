@@ -42,6 +42,7 @@ function UsersTable({
     sortDirection,
     onSort,
     onView,
+    onEdit,
     loading = false,
 }) {
 
@@ -163,7 +164,8 @@ function UsersTable({
                         className="btn btn-outline-primary"
                         title="Editar usuario"
                         aria-label="Editar usuario"
-                        disabled
+                        onClick={() => onEdit(user.id)}
+                        disabled={loading || !onEdit}
                     >
                         <i className="bi bi-pencil-square" />
                     </button>

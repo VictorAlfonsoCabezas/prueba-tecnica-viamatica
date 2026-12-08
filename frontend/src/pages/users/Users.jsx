@@ -6,6 +6,7 @@ import UsersFilters from '../../components/users/UsersFilters';
 import UsersTable from '../../components/users/UsersTable';
 import CreateUserForm from '../../components/users/CreateUserForm';
 import UserDetails from '../../components/users/UserDetails';
+import EditUserForm from '../../components/users/EditUserForm';
 
 import Pagination from '../../components/common/Pagination';
 import LoadingState from '../../components/common/LoadingState';
@@ -14,9 +15,10 @@ import EmptyState from '../../components/common/EmptyState';
 
 function Users() {
 
-    // Estados de los formularios.
+    // Estados de creación, consulta y edición.
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [selectedUserId, setSelectedUserId] = useState(null);
+    const [editingUserId, setEditingUserId] = useState(null);
     const [successMessage, setSuccessMessage] = useState('');
 
     const {
@@ -33,6 +35,9 @@ function Users() {
         resetFilters,
         changeSort,
     } = useUsers();
+
+    // Evitar abrir varios formularios simultáneamente.
+    const formOpen = showCreateForm || editingUserId !== null;
 
     // Abrir formulario de creación.
     const handleCreate = () => {
@@ -56,11 +61,33 @@ function Users() {
 
     };
 
-    // Consultar usuario seleccionado.
+    // Consultar usuario.
     const handleView = userId => {
 
         setSuccessMessage('');
         setSelectedUserId(userId);
+
+    };
+
+    // Abrir formulario de edición.
+    const handleEdit = userId => {
+
+        setSuccessMessage('');
+        setSelectedUserId(null);
+        setEditingUserId(userId);
+
+    };
+
+    // Actualización exitosa.
+    const handleEditSuccess = response => {
+
+        setEditingUserId(null);
+
+        setSuccessMessage(
+            response.message ?? 'Usuario actualizado correctamente.'
+        );
+
+        reload();
 
     };
 
@@ -87,7 +114,7 @@ function Users() {
                     type="button"
                     className="btn btn-primary"
                     onClick={handleCreate}
-                    disabled={showCreateForm}
+                    disabled={formOpen}
                 >
                     <i className="bi bi-person-plus me-2" />
                     Nuevo usuario
@@ -128,13 +155,25 @@ function Users() {
 
             )}
 
-            {/* Información del usuario seleccionado. */}
+            {/* Consulta individual. */}
             {selectedUserId !== null && (
 
                 <UserDetails
                     key={selectedUserId}
                     userId={selectedUserId}
                     onClose={() => setSelectedUserId(null)}
+                />
+
+            )}
+
+            {/* Formulario de edición. */}
+            {editingUserId !== null && (
+
+                <EditUserForm
+                    key={editingUserId}
+                    userId={editingUserId}
+                    onSuccess={handleEditSuccess}
+                    onCancel={() => setEditingUserId(null)}
                 />
 
             )}
@@ -210,7 +249,8 @@ function Users() {
                             sortBy={filters.sort_by}
                             sortDirection={filters.sort_direction}
                             onSort={changeSort}
-                            onView={showCreateForm ? undefined : handleView}
+                            onView={formOpen ? undefined : handleView}
+                            onEdit={formOpen ? undefined : handleEdit}
                             loading={loading}
                         />
 
