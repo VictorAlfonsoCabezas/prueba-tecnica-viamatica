@@ -1,156 +1,136 @@
-// Importamos useState para administrar
-// el resultado de nuestra prueba.
-import { useState } from 'react';
+// Importamos nuestro hook personalizado.
+import { useAuth } from './hooks/useAuth';
 
-// Importamos nuestra instancia centralizada de Axios.
-import api from './api/axios';
 
+// Componente principal de la aplicación.
 function App() {
 
-    // Estado encargado de almacenar el mensaje.
-    const [message, setMessage] = useState('');
+    // Recuperamos los estados y funciones
+    // desde nuestro contexto de autenticación.
+    const {
+        user,
+        loading,
+        isAuthenticated,
+        sessionError,
+        restoreSession,
+    } = useAuth();
 
-    // Estado encargado de controlar la carga.
-    const [loading, setLoading] = useState(false);
 
-    // Estado encargado de controlar el tipo de alerta.
-    const [alertType, setAlertType] = useState('info');
+    // Mientras verificamos la sesión inicial,
+    // mostramos un indicador de carga.
+    if (loading) {
 
-    /**
-     * Realiza una petición al backend Laravel.
-     *
-     * Enviamos un formulario de login vacío para
-     * comprobar que Laravel recibe la petición
-     * y ejecuta sus validaciones.
-     */
-    const testConnection = async () => {
+        return (
 
-        // Activamos el indicador de carga.
-        setLoading(true);
+            <div className="min-vh-100 d-flex
+                            justify-content-center
+                            align-items-center">
 
-        // Limpiamos los mensajes anteriores.
-        setMessage('');
+                <div className="text-center">
 
-        try {
+                    <div
+                        className="spinner-border text-primary"
+                        role="status"
+                    ></div>
 
-            // Enviamos una petición POST sin credenciales.
-            const response = await api.post('/login', {});
+                    <p className="mt-3">
+                        Verificando sesión...
+                    </p>
 
-            setAlertType('warning');
+                </div>
 
-            setMessage(
-                `Laravel respondió con HTTP ${response.status}. ` +
-                'Revisar las validaciones del login.'
-            );
+            </div>
 
-        } catch (error) {
+        );
 
-            // Verificamos si Laravel devolvió
-            // una respuesta HTTP.
-            if (error.response) {
+    }
 
-                const status = error.response.status;
 
-                // Un error 422 confirma que Laravel recibió
-                // la petición y rechazó los campos vacíos.
-                if (status === 422) {
-
-                    setAlertType('success');
-
-                    setMessage(
-                        'Conexión exitosa con Laravel. ' +
-                        'Validación HTTP 422 recibida correctamente.'
-                    );
-
-                } else {
-
-                    setAlertType('warning');
-
-                    setMessage(
-                        `Laravel respondió con HTTP ${status}.`
-                    );
-
-                }
-
-            } else {
-
-                // No recibimos una respuesta HTTP accesible.
-                // Puede tratarse de CORS, timeout o conexión.
-                setAlertType('danger');
-
-                setMessage(
-                    'No fue posible comunicarse con Laravel.'
-                );
-
-            }
-
-        } finally {
-
-            // Desactivamos la carga independientemente
-            // del resultado de la petición.
-            setLoading(false);
-
-        }
-
-    };
-
+    // Mostramos el estado actual del contexto.
     return (
 
         <div className="container min-vh-100 d-flex
-                        justify-content-center align-items-center">
+                        justify-content-center
+                        align-items-center">
 
-            <div className="card shadow-sm border-0 p-5 text-center">
+            <div className="card shadow-sm border-0 p-5">
 
-                {/* Icono principal */}
-                <i className="bi bi-code-slash display-1 text-primary"></i>
+                {/* Encabezado de la aplicación */}
 
-                <h1 className="mt-3">
-                    {import.meta.env.VITE_APP_NAME}
-                </h1>
+                <div className="text-center">
 
-                <p className="text-muted">
-                    Sistema de administración de usuarios
-                </p>
+                    <i className="bi bi-shield-check
+                                  display-1 text-primary">
+                    </i>
+
+                    <h1 className="mt-3">
+                        Viamatica
+                    </h1>
+
+                    <p className="text-muted">
+                        Contexto de autenticación
+                    </p>
+
+                </div>
 
                 <hr />
 
-                {/* Botón para ejecutar la prueba */}
-                <button
-                    className="btn btn-primary"
-                    onClick={testConnection}
-                    disabled={loading}
-                >
+                {/* Confirmamos que el contexto está disponible */}
 
-                    {loading ? (
-                        <>
-                            <span className="spinner-border spinner-border-sm me-2"></span>
-                            Conectando...
-                        </>
-                    ) : (
-                        <>
-                            <i className="bi bi-plug me-2"></i>
-                            Probar conexión con Laravel
-                        </>
-                    )}
+                <div className="alert alert-success">
 
-                </button>
+                    <i className="bi bi-check-circle me-2"></i>
 
-                {/* Mostramos el mensaje de la respuesta */}
-                {message && (
+                    AuthProvider configurado correctamente.
 
-                    <div
-                        className={`alert alert-${alertType} mt-3`}
-                        role="alert"
-                    >
-                        {message}
+                </div>
+
+                {/* Mostramos el estado de autenticación */}
+
+                <p>
+
+                    <strong>Estado:</strong>{' '}
+
+                    {isAuthenticated
+                        ? 'Autenticado'
+                        : 'No autenticado'}
+
+                </p>
+
+                {/* Mostramos el usuario actual */}
+
+                <p>
+
+                    <strong>Usuario:</strong>{' '}
+
+                    {user?.username || 'Sin usuario'}
+
+                </p>
+
+                {/* Mostramos los errores de sesión */}
+
+                {sessionError && (
+
+                    <div className="alert alert-warning">
+
+                        {sessionError}
+
                     </div>
 
                 )}
 
-                {/* Mostramos la URL configurada */}
-                <small className="text-muted mt-3">
-                    API: {import.meta.env.VITE_API_URL}
-                </small>
+                {/* Permite volver a consultar la sesión */}
+
+                <button
+                    className="btn btn-primary"
+                    onClick={restoreSession}
+                >
+
+                    <i className="bi bi-arrow-clockwise me-2"></i>
+
+                    Verificar sesión
+
+                </button>
 
             </div>
 
@@ -160,4 +140,6 @@ function App() {
 
 }
 
+
+// Exportamos el componente principal.
 export default App;
