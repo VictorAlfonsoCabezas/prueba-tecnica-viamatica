@@ -113,7 +113,7 @@ function Users() {
                                     id="search"
                                     type="search"
                                     className="form-control"
-                                    placeholder="Nombre, usuario o correo"
+                                    placeholder="Nombre, usuario, correo o identificación"
                                     disabled
                                 />
 
@@ -160,7 +160,7 @@ function Users() {
 
                                 </option>
 
-                                <option value="BLOCKED">
+                                <option value="LOCKED">
 
                                     Bloqueado
 
