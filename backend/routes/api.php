@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\PasswordResetController;
+use App\Http\Controllers\Api\UserImportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -92,6 +93,11 @@ Route::middleware([
         'users/{user}/unlock',
         [UserController::class, 'unlock']
     )->name('users.unlock');
+
+    Route::post('users/import', [
+        UserImportController::class,
+        'store'
+    ])->name('users.import');
 
 
     // Obtener estadísticas del panel administrativo.
