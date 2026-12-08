@@ -44,6 +44,7 @@ function UsersTable({
     onView,
     onEdit,
     onDelete,
+    onUnlock,
     loading = false,
 }) {
 
@@ -171,7 +172,7 @@ function UsersTable({
                         <i className="bi bi-pencil-square" />
                     </button>
 
-                    {/* Pendiente: eliminar usuario. */}
+                    {/*  eliminar usuario. */}
                     <button
                         type="button"
                         className="btn btn-outline-danger"
@@ -182,6 +183,20 @@ function UsersTable({
                     >
                         <i className="bi bi-trash" />
                     </button>
+
+                    {/* Desbloquear usuario. */}
+                    {user.status === 'LOCKED' && (
+                        <button
+                            type="button"
+                            className="btn btn-outline-success"
+                            title="Desbloquear usuario"
+                            aria-label="Desbloquear usuario"
+                            onClick={() => onUnlock(user)}
+                            disabled={loading || !onUnlock}
+                        >
+                            <i className="bi bi-unlock" />
+                        </button>
+                    )}
 
                 </div>
 

@@ -198,6 +198,17 @@ const userService = {
 
     },
 
+    // Desbloquear una cuenta de usuario.
+    async unlockUser(userId) {
+
+        const response = await api.patch(
+            `/users/${userId}/unlock`
+        );
+
+        return response.data;
+
+    },
+
 };
 
 
