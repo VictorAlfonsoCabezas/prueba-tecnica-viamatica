@@ -8,6 +8,7 @@ import UsersTable from '../../components/users/UsersTable';
 import CreateUserForm from '../../components/users/CreateUserForm';
 import UserDetails from '../../components/users/UserDetails';
 import EditUserForm from '../../components/users/EditUserForm';
+import ImportUsersForm from '../../components/users/ImportUsersForm';
 
 import Pagination from '../../components/common/Pagination';
 import LoadingState from '../../components/common/LoadingState';
@@ -17,6 +18,7 @@ import EmptyState from '../../components/common/EmptyState';
 function Users() {
 
     const [showCreateForm, setShowCreateForm] = useState(false);
+    const [showImportForm, setShowImportForm] = useState(false);
     const [selectedUserId, setSelectedUserId] = useState(null);
     const [editingUserId, setEditingUserId] = useState(null);
     const [successMessage, setSuccessMessage] = useState('');
@@ -40,8 +42,29 @@ function Users() {
     } = useUsers();
 
     // Evitar operaciones simultáneas.
-    const formOpen = showCreateForm || editingUserId !== null;
+    const formOpen =
+    showCreateForm ||
+    showImportForm ||
+    editingUserId !== null;
     const busy = formOpen || deleting || unlocking;
+
+    // Abrir formulario de importación.
+    const handleImport = () => {
+
+        setSuccessMessage('');
+        setDeleteError('');
+        setSelectedUserId(null);
+        setShowImportForm(true);
+    };
+
+    // Actualizar el listado después de importar.
+    const handleImportSuccess = response => {
+
+        if (response.imported > 0) {
+
+            reload();
+        }
+    };
 
     // Abrir formulario de creación.
     const handleCreate = () => {
@@ -208,15 +231,29 @@ function Users() {
 
                 </div>
 
-                <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={handleCreate}
-                    disabled={busy}
-                >
-                    <i className="bi bi-person-plus me-2" />
-                    Nuevo usuario
-                </button>
+                <div className="d-flex flex-wrap gap-2">
+
+                    <button
+                        type="button"
+                        className="btn btn-outline-success"
+                        onClick={handleImport}
+                        disabled={busy}
+                    >
+                        <i className="bi bi-file-earmark-spreadsheet me-2" />
+                        Importar CSV
+                    </button>
+
+                    <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={handleCreate}
+                        disabled={busy}
+                    >
+                        <i className="bi bi-person-plus me-2" />
+                        Nuevo usuario
+                    </button>
+
+                </div>
 
             </div>
 
@@ -249,6 +286,16 @@ function Users() {
                 <ErrorState
                     title="Error al eliminar usuario"
                     message={deleteError}
+                />
+
+            )}
+
+            {/* Formulario de importación masiva. */}
+            {showImportForm && (
+
+                <ImportUsersForm
+                    onSuccess={handleImportSuccess}
+                    onCancel={() => setShowImportForm(false)}
                 />
 
             )}

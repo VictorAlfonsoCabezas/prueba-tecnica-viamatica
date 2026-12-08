@@ -209,6 +209,30 @@ const userService = {
 
     },
 
+    // Importar usuarios mediante un archivo CSV.
+    async importUsers(file) {
+
+        // FormData permite enviar archivos al backend.
+        const formData = new FormData();
+
+        formData.append('file', file);
+
+        const response = await api.post(
+            '/users/import',
+            formData,
+            {
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                },
+
+                // Tiempo de espera específico para la importación.
+                timeout: 120000,
+            }
+        );
+
+        return response.data;
+    },
+
 };
 
 
