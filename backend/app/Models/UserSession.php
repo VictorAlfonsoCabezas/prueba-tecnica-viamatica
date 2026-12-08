@@ -55,10 +55,24 @@ class UserSession extends Model
      */
     public function isActive(): bool
     {
-        return $this->active_user_id !== null
+        return
+
+            // La sesión debe estar reservada como activa.
+            $this->active_user_id !== null
+
+            // La sesión no debe haber finalizado.
             && $this->logout_at === null
+
+            // La sesión no debe estar revocada.
             && $this->revoked_at === null
+
+            // Debe existir un identificador de token asociado.
             && $this->personal_access_token_id !== null
+
+            // La fecha de expiración debe estar definida.
+            && $this->expires_at !== null
+
+            // La fecha de expiración debe ser futura.
             && $this->expires_at->isFuture();
     }
 }
