@@ -1,23 +1,11 @@
-// Importamos nuestro hook personalizado.
-// Este hook administra las consultas, estados,
-// errores, filtros y paginación de usuarios.
-
+// Importar el hook encargado de administrar los usuarios.
 import { useUsers } from '../../hooks/useUsers';
+
+// Importar la tabla especializada de usuarios.
 import UsersTable from '../../components/users/UsersTable';
 
-
-/**
- * ==========================================================
- * CONFIGURACIÓN DE ESTADOS DE USUARIOS
- * ==========================================================
- *
- * Los valores corresponden a los estados
- * definidos en nuestro modelo User de Laravel.
- */
-
-
-
-
+// Importar el componente reutilizable de paginación.
+import Pagination from '../../components/common/Pagination';
 
 
 /**
@@ -25,10 +13,14 @@ import UsersTable from '../../components/users/UsersTable';
  * COMPONENTE: Users
  * ==========================================================
  *
- * Página administrativa encargada de mostrar
- * los usuarios recuperados desde Laravel.
+ * Página administrativa encargada de:
+ *
+ * - Consultar usuarios desde Laravel.
+ * - Mostrar los registros en una tabla.
+ * - Administrar la paginación.
+ * - Cambiar la cantidad de registros por página.
+ * - Mostrar estados de carga y errores.
  */
-
 function Users() {
 
     /*
@@ -39,15 +31,29 @@ function Users() {
 
     const {
 
+        // Registros recuperados desde Laravel.
         users,
 
+        // Indica si existe una petición en ejecución.
         loading,
 
+        // Mensaje de error de la consulta.
         error,
 
+        // Información de paginación retornada por Laravel.
         pagination,
 
+        // Parámetros actuales de consulta.
+        filters,
+
+        // Función para actualizar el listado.
         reload,
+
+        // Función para cambiar de página.
+        changePage,
+
+        // Función para cambiar la cantidad de registros.
+        changePerPage,
 
     } = useUsers();
 
@@ -62,7 +68,6 @@ function Users() {
 
         <div className="container-fluid px-0">
 
-
             {/* ==========================================
                 ENCABEZADO DE LA PÁGINA
                 ========================================== */}
@@ -74,22 +79,16 @@ function Users() {
                 <div>
 
                     <h1 className="h3 mb-1">
-
                         Usuarios
-
                     </h1>
 
                     <p className="text-muted mb-0">
-
                         Administración de usuarios del sistema.
-
                     </p>
 
                 </div>
 
-
-                {/* Habilitaremos este botón
-                    cuando implementemos el CRUD. */}
+                {/* Este botón se habilitará durante el CRUD. */}
 
                 <button
                     type="button"
@@ -112,8 +111,7 @@ function Users() {
 
             <div className="card border-0 shadow-sm">
 
-
-                {/* Encabezado de la tarjeta. */}
+                {/* Encabezado de la tarjeta */}
 
                 <div className="card-header bg-white py-3">
 
@@ -129,9 +127,8 @@ function Users() {
 
                         </h2>
 
-
-                        {/* Recargar la información
-                            sin actualizar el navegador. */}
+                        {/* Actualizar los registros sin recargar
+                            completamente el navegador. */}
 
                         <button
                             type="button"
@@ -151,17 +148,20 @@ function Users() {
                 </div>
 
 
-                <div className="card-body">
+                {/* ==========================================
+                    CONTENIDO PRINCIPAL
+                    ========================================== */}
 
+                <div className="card-body">
 
                     {/* ==================================
                         FILTROS DE BÚSQUEDA
                         ================================== */}
 
-                    {/* Los filtros permanecen deshabilitados
-                        hasta la fase correspondiente. */}
-
                     <div className="row g-3 mb-4">
+
+                        {/* Campo de búsqueda.
+                            Se habilitará en el siguiente paso. */}
 
                         <div className="col-12 col-md-6">
 
@@ -169,9 +169,7 @@ function Users() {
                                 htmlFor="user-search"
                                 className="form-label"
                             >
-
                                 Buscar usuario
-
                             </label>
 
                             <div className="input-group">
@@ -195,15 +193,16 @@ function Users() {
                         </div>
 
 
+                        {/* Filtro por estado.
+                            Se habilitará en el siguiente paso. */}
+
                         <div className="col-12 col-md-3">
 
                             <label
                                 htmlFor="user-status"
                                 className="form-label"
                             >
-
                                 Estado
-
                             </label>
 
                             <select
@@ -213,27 +212,19 @@ function Users() {
                             >
 
                                 <option value="">
-
                                     Todos
-
                                 </option>
 
                                 <option value="ACTIVE">
-
                                     Activo
-
                                 </option>
 
                                 <option value="INACTIVE">
-
                                     Inactivo
-
                                 </option>
 
                                 <option value="LOCKED">
-
                                     Bloqueado
-
                                 </option>
 
                             </select>
@@ -241,31 +232,49 @@ function Users() {
                         </div>
 
 
+                        {/* ==================================
+                            REGISTROS POR PÁGINA
+                            ================================== */}
+
                         <div className="col-12 col-md-3">
 
                             <label
                                 htmlFor="user-per-page"
                                 className="form-label"
                             >
-
                                 Registros por página
-
                             </label>
+
+                            {/* El valor se obtiene directamente
+                                de los filtros del hook useUsers. */}
 
                             <select
                                 id="user-per-page"
                                 className="form-select"
-                                defaultValue="10"
-                                disabled
+                                value={filters.per_page}
+                                onChange={(event) =>
+                                    changePerPage(
+                                        Number(event.target.value)
+                                    )
+                                }
+                                disabled={loading}
                             >
 
-                                <option value="10">10</option>
+                                <option value="10">
+                                    10
+                                </option>
 
-                                <option value="25">25</option>
+                                <option value="25">
+                                    25
+                                </option>
 
-                                <option value="50">50</option>
+                                <option value="50">
+                                    50
+                                </option>
 
-                                <option value="100">100</option>
+                                <option value="100">
+                                    100
+                                </option>
 
                             </select>
 
@@ -324,6 +333,9 @@ function Users() {
 
                             </p>
 
+                            {/* Permite ejecutar nuevamente
+                                la petición que presentó un error. */}
+
                             <button
                                 type="button"
                                 className="btn btn-outline-danger btn-sm"
@@ -369,9 +381,15 @@ function Users() {
                     )}
 
 
+                    {/* ==================================
+                        TABLA DE USUARIOS
+                        ================================== */}
 
-                    {/* Mostrar los usuarios cuando la consulta sea exitosa */}
-                    
+                    {/* Mostrar la tabla únicamente cuando:
+                        - La consulta haya finalizado.
+                        - No existan errores.
+                        - Existan registros disponibles. */}
+
                     {!loading && !error && users.length > 0 && (
 
                         <UsersTable users={users} />
@@ -381,40 +399,22 @@ function Users() {
                 </div>
 
 
-                {/* ======================================
-                    INFORMACIÓN DE PAGINACIÓN
-                    ====================================== */}
+                {/* ==========================================
+                    CONTROLES DE PAGINACIÓN
+                    ========================================== */}
+
+                {/* Mostrar los controles cuando la consulta
+                    haya finalizado correctamente. */}
 
                 {!loading && !error && (
 
                     <div className="card-footer bg-white py-3">
 
-                        <div className="d-flex flex-wrap
-                                        justify-content-between
-                                        align-items-center gap-2">
-
-                            <small className="text-muted">
-
-                                {pagination.total > 0
-
-                                    ? `Mostrando ${pagination.from} al ${pagination.to} de ${pagination.total} usuarios`
-
-                                    : 'Total: 0 usuarios'
-
-                                }
-
-                            </small>
-
-
-                            <small className="text-muted">
-
-                                Página {pagination.current_page}
-                                {' de '}
-                                {pagination.last_page}
-
-                            </small>
-
-                        </div>
+                        <Pagination
+                            pagination={pagination}
+                            onPageChange={changePage}
+                            disabled={loading}
+                        />
 
                     </div>
 
@@ -427,6 +427,5 @@ function Users() {
     );
 
 }
-
 
 export default Users;
