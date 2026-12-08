@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\DashboardController;
 
 /*
 |--------------------------------------------------------------------------
@@ -67,4 +68,10 @@ Route::middleware([
     // Operaciones del CRUD de usuarios.
     // en los componentes implementados anteriormente.
     Route::apiResource('users', UserController::class);
+
+    // Obtener estadísticas del panel administrativo.
+    Route::get(
+        '/dashboard/statistics',
+        [DashboardController::class, 'statistics']
+    )->name('dashboard.statistics');
 });
