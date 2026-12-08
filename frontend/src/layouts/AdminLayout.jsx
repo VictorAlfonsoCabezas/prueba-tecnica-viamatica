@@ -1,18 +1,28 @@
-// Importamos useState para administrar
-// la visibilidad del menú lateral.
-import { useState } from 'react';
+// Importamos los hooks necesarios para administrar
+// el estado y los eventos del navegador.
+import { useState, useEffect } from 'react';
 
-// Importamos Outlet para renderizar
-// las páginas hijas de React Router.
+// Importamos Outlet para renderizar las rutas hijas.
 import { Outlet } from 'react-router-dom';
 
-// Importamos nuestros componentes administrativos.
+// Importamos los componentes administrativos.
 import Sidebar from '../components/layout/Sidebar';
 import Navbar from '../components/layout/Navbar';
 
-// Importamos los estilos personalizados
-// del panel administrativo.
+// Importamos los estilos personalizados.
 import '../styles/admin.css';
+
+
+/**
+ * ==========================================================
+ * CONFIGURACIÓN RESPONSIVE
+ * ==========================================================
+ *
+ * Utilizamos el mismo punto de ruptura definido
+ * en nuestro archivo admin.css.
+ */
+
+const MOBILE_QUERY = '(max-width: 767.98px)';
 
 
 /**
@@ -22,14 +32,15 @@ import '../styles/admin.css';
  *
  * Estructura principal del sistema administrativo.
  *
- * Responsabilidades:
+ * Administra:
  *
- * - Integrar el menú lateral.
- * - Integrar la barra superior.
- * - Controlar la visibilidad del menú lateral.
- * - Renderizar dinámicamente las páginas administrativas.
- * - Mantener una estructura visual reutilizable.
+ * - Menú lateral.
+ * - Barra superior.
+ * - Contenido dinámico.
+ * - Comportamiento responsive.
+ * - Pie de página.
  */
+
 function AdminLayout() {
 
     /*
@@ -38,33 +49,167 @@ function AdminLayout() {
     |--------------------------------------------------------------------------
     */
 
-    // El valor true indica que el menú lateral
-    // se encuentra visible inicialmente.
+    // Detectamos si la pantalla corresponde
+    // a un dispositivo móvil.
 
-    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [isMobile, setIsMobile] = useState(
+        () => window.matchMedia(MOBILE_QUERY).matches
+    );
+
+
+    // En computadores el menú comienza abierto.
+    // En dispositivos móviles comienza cerrado.
+
+    const [sidebarOpen, setSidebarOpen] = useState(
+        () => !window.matchMedia(MOBILE_QUERY).matches
+    );
 
 
     /*
     |--------------------------------------------------------------------------
-    | Controlar la visibilidad del menú lateral
+    | Detectar cambios en el tamaño de pantalla
+    |--------------------------------------------------------------------------
+    */
+
+    useEffect(() => {
+
+        // Creamos una referencia a la consulta responsive.
+
+        const mediaQuery = window.matchMedia(MOBILE_QUERY);
+
+
+        // Esta función se ejecuta cuando la pantalla
+        // cruza el punto de ruptura establecido.
+
+        const handleScreenChange = (event) => {
+
+            // Actualizamos el tipo de dispositivo.
+
+            setIsMobile(event.matches);
+
+
+            // Cerramos el menú en móviles
+            // y lo abrimos en computadores.
+
+            setSidebarOpen(!event.matches);
+
+        };
+
+
+        // Registramos el evento del navegador.
+
+        mediaQuery.addEventListener(
+            'change',
+            handleScreenChange
+        );
+
+
+        // Eliminamos el evento cuando el componente
+        // deja de estar montado.
+
+        return () => {
+
+            mediaQuery.removeEventListener(
+                'change',
+                handleScreenChange
+            );
+
+        };
+
+    }, []);
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Controlar el menú lateral
     |--------------------------------------------------------------------------
     */
 
     const toggleSidebar = () => {
 
-        // Invertimos el estado anterior.
-        //
-        // Si estaba abierto, lo cerramos.
-        // Si estaba cerrado, lo abrimos.
+        setSidebarOpen(
+            (previousState) => !previousState
+        );
 
-        setSidebarOpen((previousState) => !previousState);
+    };
+
+
+    // Cerramos directamente el menú.
+
+    const closeSidebar = () => {
+
+        setSidebarOpen(false);
+
+    };
+
+
+    // Cuando el usuario selecciona una página,
+    // cerramos el menú únicamente en móviles.
+
+    const handleNavigation = () => {
+
+        if (isMobile) {
+
+            closeSidebar();
+
+        }
 
     };
 
 
     /*
     |--------------------------------------------------------------------------
-    | Renderizado del layout administrativo
+    | Cerrar el menú mediante la tecla Escape
+    |--------------------------------------------------------------------------
+    */
+
+    useEffect(() => {
+
+        // Solo registramos el evento cuando
+        // el menú móvil se encuentra abierto.
+
+        if (!isMobile || !sidebarOpen) {
+
+            return;
+
+        }
+
+
+        const handleKeyDown = (event) => {
+
+            if (event.key === 'Escape') {
+
+                setSidebarOpen(false);
+
+            }
+
+        };
+
+
+        document.addEventListener(
+            'keydown',
+            handleKeyDown
+        );
+
+
+        // Limpiamos el evento al cerrar el menú
+        // o desmontar el componente.
+
+        return () => {
+
+            document.removeEventListener(
+                'keydown',
+                handleKeyDown
+            );
+
+        };
+
+    }, [isMobile, sidebarOpen]);
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Renderizado del componente
     |--------------------------------------------------------------------------
     */
 
@@ -73,33 +218,45 @@ function AdminLayout() {
         <div className="admin-layout d-flex min-vh-100">
 
 
-            {/* =========================================
-                MENÚ LATERAL
-                ========================================= */}
+            {/* Fondo superpuesto del menú móvil. */}
 
-            {sidebarOpen && (
+            {isMobile && sidebarOpen && (
 
                 <div
-                    id="admin-sidebar"
-                    className="admin-sidebar-container"
-                >
-
-                    <Sidebar />
-
-                </div>
+                    className="admin-sidebar-backdrop"
+                    onClick={closeSidebar}
+                    aria-hidden="true"
+                />
 
             )}
 
 
-            {/* =========================================
-                CONTENEDOR PRINCIPAL
-                ========================================= */}
+            {/* Menú lateral administrativo. */}
+
+            <div
+                id="admin-sidebar"
+                className="admin-sidebar-container"
+                hidden={!sidebarOpen}
+            >
+
+                {sidebarOpen && (
+
+                    <Sidebar
+                        onNavigate={handleNavigation}
+                    />
+
+                )}
+
+            </div>
+
+
+            {/* Contenedor principal. */}
 
             <div className="admin-main d-flex
                             flex-column flex-grow-1">
 
 
-                {/* Barra superior administrativa. */}
+                {/* Barra superior. */}
 
                 <Navbar
                     onToggleSidebar={toggleSidebar}
@@ -107,25 +264,17 @@ function AdminLayout() {
                 />
 
 
-                {/* =====================================
-                    CONTENIDO DINÁMICO
-                    ===================================== */}
+                {/* Contenido dinámico de las páginas. */}
 
                 <main className="admin-content
                                  flex-grow-1 p-4">
-
-                    {/* React Router renderizará aquí
-                        la página correspondiente
-                        a la ruta seleccionada. */}
 
                     <Outlet />
 
                 </main>
 
 
-                {/* =====================================
-                    PIE DE PÁGINA
-                    ===================================== */}
+                {/* Pie de página. */}
 
                 <footer className="admin-footer
                                    bg-white border-top
@@ -148,6 +297,4 @@ function AdminLayout() {
 }
 
 
-// Exportamos el layout para utilizarlo
-// posteriormente en AppRouter.jsx.
 export default AdminLayout;

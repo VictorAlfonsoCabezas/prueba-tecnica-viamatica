@@ -129,6 +129,7 @@ function Navbar({ onToggleSidebar, sidebarOpen }) {
                         onClick={onToggleSidebar}
                         aria-label="Alternar menú lateral"
                         aria-expanded={sidebarOpen}
+                        aria-controls="admin-sidebar"
                     >
 
                         <i className="bi bi-list fs-5" />

@@ -25,7 +25,7 @@ const CURRENT_YEAR = new Date().getFullYear();
  * - Permitir navegar sin recargar el navegador.
  * - Mantener centralizadas las opciones del menú.
  */
-function Sidebar() {
+function Sidebar({ onNavigate }) {
 
     /*
     |--------------------------------------------------------------------------
