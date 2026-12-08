@@ -2,6 +2,8 @@
 // internos del formulario de inicio de sesión.
 import { useState } from 'react';
 
+import { Link } from 'react-router-dom';
+
 // Importamos nuestro hook personalizado para acceder
 // a las funciones globales de autenticación.
 import { useAuth } from '../../hooks/useAuth';
@@ -633,6 +635,16 @@ export default function Login() {
                         </button>
 
                     </form>
+
+                    <div className="text-center mt-3">
+                        <Link
+                            to="/forgot-password"
+                            className="text-decoration-none"
+                        >
+                            ¿Olvidaste tu contraseña?
+                        </Link>
+
+                    </div>
 
                     <hr className="mt-4" />
 
