@@ -22,6 +22,7 @@ function Users() {
     const [successMessage, setSuccessMessage] = useState('');
     const [deleteError, setDeleteError] = useState('');
     const [deleting, setDeleting] = useState(false);
+    const [unlocking, setUnlocking] = useState(false);
 
     const {
         users,
@@ -40,7 +41,7 @@ function Users() {
 
     // Evitar operaciones simultáneas.
     const formOpen = showCreateForm || editingUserId !== null;
-    const busy = formOpen || deleting;
+    const busy = formOpen || deleting || unlocking;
 
     // Abrir formulario de creación.
     const handleCreate = () => {
@@ -94,6 +95,47 @@ function Users() {
         );
 
         reload();
+
+    };
+
+    // Desbloquear una cuenta de usuario.
+    const handleUnlock = async (user) => {
+
+        if (busy || loading) return;
+
+        const confirmed = window.confirm(
+            `¿Deseas desbloquear al usuario ${user.name}?`
+        );
+
+        if (!confirmed) return;
+
+        setUnlocking(true);
+        setSuccessMessage('');
+        setDeleteError('');
+        setSelectedUserId(null);
+
+        try {
+
+            const response = await userService.unlockUser(user.id);
+
+            setSuccessMessage(
+                response.message ?? 'Usuario desbloqueado correctamente.'
+            );
+
+            reload();
+
+        } catch (requestError) {
+
+            setDeleteError(
+                requestError.response?.data?.message ??
+                'No fue posible desbloquear el usuario.'
+            );
+
+        } finally {
+
+            setUnlocking(false);
+
+        }
 
     };
 
@@ -327,6 +369,7 @@ function Users() {
                             onView={busy ? undefined : handleView}
                             onEdit={busy ? undefined : handleEdit}
                             onDelete={busy ? undefined : handleDelete}
+                            onUnlock={busy ? undefined : handleUnlock}
                             loading={loading || deleting}
                         />
 
