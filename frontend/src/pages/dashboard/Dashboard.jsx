@@ -1,221 +1,305 @@
-// Importamos Link para navegar entre páginas
-// sin recargar completamente la aplicación.
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-// Importamos nuestro hook de autenticación
-// para recuperar los datos del usuario.
+import axios from 'axios';
+
 import { useAuth } from '../../hooks/useAuth';
+import dashboardService from '../../services/dashboardService';
 
-
-
-/**
- * ==========================================================
- * INDICADORES ADMINISTRATIVOS
- * ==========================================================
- *
- * Definimos la configuración visual de los indicadores.
- *
- * Posteriormente los valores serán recuperados
- * desde el backend de Laravel.
- *
- * Utilizamos null para representar información
- * que todavía no ha sido consultada.
- */
-
+// Configuración visual de los indicadores.
+// Los valores se obtienen exclusivamente desde Laravel.
 const dashboardIndicators = [
-
     {
-        id: 1,
+        key: 'total_users',
         title: 'Total de usuarios',
-        value: null,
         icon: 'bi-people',
         color: 'primary',
     },
-
     {
-        id: 2,
+        key: 'active_users',
         title: 'Usuarios activos',
-        value: null,
         icon: 'bi-person-check',
         color: 'success',
     },
-
     {
-        id: 3,
+        key: 'inactive_users',
         title: 'Usuarios inactivos',
-        value: null,
         icon: 'bi-person-x',
         color: 'secondary',
     },
-
     {
-        id: 4,
+        key: 'locked_users',
         title: 'Usuarios bloqueados',
-        value: null,
         icon: 'bi-lock',
         color: 'danger',
     },
-
+    {
+        key: 'active_sessions',
+        title: 'Sesiones activas',
+        icon: 'bi-person-workspace',
+        color: 'success',
+    },
+    {
+        key: 'total_sessions',
+        title: 'Sesiones históricas',
+        icon: 'bi-clock-history',
+        color: 'info',
+    },
+    {
+        key: 'failed_attempts',
+        title: 'Intentos fallidos históricos',
+        icon: 'bi-shield-exclamation',
+        color: 'warning',
+    },
 ];
 
-
-/**
- * ==========================================================
- * COMPONENTE: Dashboard
- * ==========================================================
- *
- * Página principal del sistema administrativo.
- *
- * Responsabilidades:
- *
- * - Mostrar indicadores administrativos.
- * - Mostrar información del usuario autenticado.
- * - Presentar accesos rápidos a los módulos.
- *
- * El menú lateral y la barra superior son
- * administrados por AdminLayout.
- */
 function Dashboard() {
-
-    /*
-    |--------------------------------------------------------------------------
-    | Contexto de autenticación
-    |--------------------------------------------------------------------------
-    */
-
-    // Recuperamos la información del usuario
-    // que inició sesión en el sistema.
 
     const { user } = useAuth();
 
+    const [statistics, setStatistics] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [reloadKey, setReloadKey] = useState(0);
 
-    /*
-    |--------------------------------------------------------------------------
-    | Renderizado del Dashboard
-    |--------------------------------------------------------------------------
-    */
+    // Consultar estadísticas al cargar la página.
+    useEffect(() => {
+
+        const controller = new AbortController();
+
+        let active = true;
+
+        const fetchStatistics = async () => {
+
+            try {
+
+                const response =
+                    await dashboardService.getStatistics(
+                        controller.signal
+                    );
+
+                if (!active) return;
+
+                // Validar el contrato de respuesta.
+                const valid = dashboardIndicators.every(
+                    indicator =>
+                        Number.isInteger(
+                            response.data?.[indicator.key]
+                        )
+                );
+
+                if (!valid) {
+
+                    throw new Error(
+                        'Respuesta de estadísticas incorrecta.'
+                    );
+                }
+
+                setStatistics(response.data);
+                setError('');
+
+            } catch (requestError) {
+
+                if (
+                    !active ||
+                    axios.isCancel(requestError)
+                ) {
+                    return;
+                }
+
+                setStatistics(null);
+
+                setError(
+                    requestError.response?.data?.message ??
+                    'No fue posible consultar las estadísticas.'
+                );
+
+            } finally {
+
+                if (active) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        fetchStatistics();
+
+        // Cancelar solicitudes cuando se abandona la página.
+        return () => {
+
+            active = false;
+
+            controller.abort();
+        };
+
+    }, [reloadKey]);
+
+    // Actualizar los indicadores.
+    const reload = () => {
+
+        setLoading(true);
+        setError('');
+        setReloadKey(previous => previous + 1);
+    };
 
     return (
 
         <div className="container-fluid px-0">
 
+            {/* Encabezado. */}
+            <div className="d-flex flex-wrap
+                            justify-content-between
+                            align-items-center gap-3 mb-4">
 
-            {/* =========================================
-                ENCABEZADO DE LA PÁGINA
-                ========================================= */}
+                <div>
 
-            <div className="mb-4">
+                    <h1 className="h3 fw-bold mb-1">
+                        Dashboard
+                    </h1>
 
-                <h1 className="h3 fw-bold mb-1">
+                    <p className="text-muted mb-0">
+                        Indicadores administrativos del sistema.
+                    </p>
 
-                    Dashboard
+                </div>
 
-                </h1>
+                <button
+                    type="button"
+                    className="btn btn-outline-primary"
+                    onClick={reload}
+                    disabled={loading}
+                >
 
-                <p className="text-muted mb-0">
+                    <i
+                        className="bi bi-arrow-clockwise me-2"
+                        aria-hidden="true"
+                    />
 
-                    Bienvenido al sistema administrativo Viamatica.
+                    Actualizar
 
-                </p>
+                </button>
 
             </div>
 
+            {/* Estado de carga. */}
+            {loading && (
 
-            {/* =========================================
-                INDICADORES ADMINISTRATIVOS
-                ========================================= */}
+                <div
+                    className="card mb-4"
+                    role="status"
+                >
 
-            <div className="row g-3 mb-4">
+                    <div className="card-body text-center py-5">
 
-                {dashboardIndicators.map((indicator) => (
+                        <span
+                            className="spinner-border text-primary"
+                            aria-hidden="true"
+                        />
 
-                    <div
-                        key={indicator.id}
-                        className="col-12 col-sm-6 col-xl-3"
+                        <p className="text-muted mt-3 mb-0">
+                            Consultando estadísticas...
+                        </p>
+
+                    </div>
+
+                </div>
+
+            )}
+
+            {/* Estado de error. */}
+            {!loading && error && (
+
+                <div
+                    className="alert alert-danger"
+                    role="alert"
+                >
+
+                    <p>{error}</p>
+
+                    <button
+                        type="button"
+                        className="btn btn-outline-danger btn-sm"
+                        onClick={reload}
                     >
+                        Reintentar
+                    </button>
 
-                        <div className="card h-100">
+                </div>
 
-                            <div className="card-body p-4">
+            )}
 
-                                <div className="d-flex
-                                                justify-content-between
-                                                align-items-start gap-2">
+            {/* Indicadores calculados desde el servidor. */}
+            {!loading && !error && statistics && (
 
-                                    {/* Información del indicador. */}
+                <div className="row g-3 mb-4">
 
-                                    <div>
+                    {dashboardIndicators.map(indicator => (
 
-                                        <p className="text-muted
-                                                      small mb-2">
+                        <div
+                            key={indicator.key}
+                            className="col-12 col-sm-6 col-xl-3"
+                        >
 
-                                            {indicator.title}
+                            <div className="card h-100 shadow-sm">
 
-                                        </p>
+                                <div className="card-body p-4">
 
-                                        <h2 className="h3 fw-bold mb-1">
+                                    <div className="d-flex
+                                                    justify-content-between
+                                                    align-items-start gap-2">
 
-                                            {indicator.value ?? '—'}
+                                        <div>
 
-                                        </h2>
+                                            <p className="text-muted small mb-2">
 
-                                    </div>
+                                                {indicator.title}
 
+                                            </p>
 
-                                    {/* Icono dinámico del indicador. */}
+                                            <h2 className="h3 fw-bold mb-1">
 
-                                    <div
-                                        className={`
-                                            rounded-3
-                                            p-3
-                                            bg-${indicator.color}
-                                            bg-opacity-10
-                                            text-${indicator.color}
-                                        `}
-                                    >
+                                                {statistics[indicator.key]}
 
-                                        <i
+                                            </h2>
+
+                                        </div>
+
+                                        <div
                                             className={`
-                                                bi
-                                                ${indicator.icon}
-                                                fs-4
+                                                rounded-3
+                                                p-3
+                                                bg-${indicator.color}
+                                                bg-opacity-10
+                                                text-${indicator.color}
                                             `}
-                                            aria-hidden="true"
-                                        />
+                                        >
+
+                                            <i
+                                                className={`bi ${indicator.icon} fs-4`}
+                                                aria-hidden="true"
+                                            />
+
+                                        </div>
 
                                     </div>
+
+                                    <small className="text-muted">
+                                        Datos del servidor
+                                    </small>
 
                                 </div>
-
-
-                                {/* Estado de la información. */}
-
-                                <small className="text-muted">
-
-                                    Pendiente de integración
-
-                                </small>
 
                             </div>
 
                         </div>
 
-                    </div>
+                    ))}
 
-                ))}
+                </div>
 
-            </div>
+            )}
 
-
-            {/* =========================================
-                INFORMACIÓN Y ACCESOS RÁPIDOS
-                ========================================= */}
-
+            {/* Información de sesión y accesos rápidos. */}
             <div className="row g-4">
-
-
-                {/* =====================================
-                    INFORMACIÓN DE LA SESIÓN
-                    ===================================== */}
 
                 <div className="col-12 col-lg-7">
 
@@ -225,7 +309,10 @@ function Dashboard() {
 
                             <h2 className="h6 fw-semibold mb-0">
 
-                                <i className="bi bi-person-circle me-2" />
+                                <i
+                                    className="bi bi-person-circle me-2"
+                                    aria-hidden="true"
+                                />
 
                                 Información de la sesión
 
@@ -235,93 +322,71 @@ function Dashboard() {
 
                         <div className="card-body p-4">
 
-
-                            {/* Estado de autenticación. */}
-
                             <div
                                 className="alert alert-success"
                                 role="status"
                             >
 
-                                <i className="bi bi-shield-check me-2" />
+                                <i
+                                    className="bi bi-shield-check me-2"
+                                    aria-hidden="true"
+                                />
 
                                 Sesión autenticada correctamente.
 
                             </div>
 
-
-                            {/* Información del usuario. */}
-
-                            <div className="row g-3">
+                            <dl className="row g-3 mb-0">
 
                                 <div className="col-12 col-md-6">
 
-                                    <small className="text-muted">
-
+                                    <dt className="text-muted small">
                                         Identificador
+                                    </dt>
 
-                                    </small>
-
-                                    <div className="fw-semibold">
-
+                                    <dd className="fw-semibold">
                                         {user?.id ?? 'No disponible'}
-
-                                    </div>
+                                    </dd>
 
                                 </div>
-
 
                                 <div className="col-12 col-md-6">
 
-                                    <small className="text-muted">
-
+                                    <dt className="text-muted small">
                                         Nombre de usuario
+                                    </dt>
 
-                                    </small>
-
-                                    <div className="fw-semibold">
-
+                                    <dd className="fw-semibold">
                                         {user?.username ?? 'No disponible'}
-
-                                    </div>
+                                    </dd>
 
                                 </div>
 
-
                                 <div className="col-12">
 
-                                    <small className="text-muted">
-
+                                    <dt className="text-muted small">
                                         Nombre completo
+                                    </dt>
 
-                                    </small>
-
-                                    <div className="fw-semibold">
-
+                                    <dd className="fw-semibold">
                                         {user?.name ?? 'No disponible'}
-
-                                    </div>
+                                    </dd>
 
                                 </div>
-
 
                                 <div className="col-12">
 
-                                    <small className="text-muted">
-
+                                    <dt className="text-muted small">
                                         Correo electrónico
+                                    </dt>
 
-                                    </small>
-
-                                    <div className="fw-semibold text-break">
-
+                                    <dd className="fw-semibold text-break">
                                         {user?.email ?? 'No disponible'}
-
-                                    </div>
+                                    </dd>
 
                                 </div>
 
-                            </div>
+                            </dl>
 
                         </div>
 
@@ -329,11 +394,7 @@ function Dashboard() {
 
                 </div>
 
-
-                {/* =====================================
-                    ACCESOS RÁPIDOS
-                    ===================================== */}
-
+                {/* Acceso al mantenimiento de usuarios. */}
                 <div className="col-12 col-lg-5">
 
                     <div className="card h-100">
@@ -342,7 +403,10 @@ function Dashboard() {
 
                             <h2 className="h6 fw-semibold mb-0">
 
-                                <i className="bi bi-grid me-2" />
+                                <i
+                                    className="bi bi-grid me-2"
+                                    aria-hidden="true"
+                                />
 
                                 Accesos rápidos
 
@@ -351,11 +415,6 @@ function Dashboard() {
                         </div>
 
                         <div className="card-body p-4">
-
-
-                            {/* Acceso al módulo de usuarios.
-                                Se habilitará cuando exista
-                                la ruta correspondiente. */}
 
                             <Link
                                 to="/users"
@@ -366,38 +425,31 @@ function Dashboard() {
                                 <div className="d-flex
                                                 align-items-center gap-3">
 
-                                    <i className="bi bi-people fs-3" />
+                                    <i
+                                        className="bi bi-people fs-3"
+                                        aria-hidden="true"
+                                    />
 
                                     <div className="flex-grow-1">
 
                                         <div className="fw-semibold">
-
                                             Administración de usuarios
-
                                         </div>
 
                                         <small className="d-block">
-
-                                            Crear, consultar y actualizar
-                                            usuarios.
-
+                                            Gestionar usuarios del sistema.
                                         </small>
 
                                     </div>
 
-                                    <i className="bi bi-chevron-right" />
+                                    <i
+                                        className="bi bi-chevron-right"
+                                        aria-hidden="true"
+                                    />
 
                                 </div>
 
                             </Link>
-
-
-                            <p className="text-muted small mt-3 mb-0">
-
-                                Accede al módulo de administración
-                                de usuarios del sistema.
-                                                        
-                            </p>
 
                         </div>
 
@@ -410,10 +462,6 @@ function Dashboard() {
         </div>
 
     );
-
 }
 
-
-// Exportamos la página para utilizarla
-// desde nuestro administrador de rutas.
 export default Dashboard;
