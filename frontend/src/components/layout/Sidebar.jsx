@@ -123,6 +123,7 @@ function Sidebar({ onNavigate }) {
                         <NavLink
                             key={item.id}
                             to={item.path}
+                            onClick={onNavigate}
                             className={({ isActive }) =>
                                 `nav-link ${
                                     isActive
