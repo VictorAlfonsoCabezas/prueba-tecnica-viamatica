@@ -1,54 +1,129 @@
 /**
- * Componente reutilizable para mostrar tablas.
+ * Componente genérico para mostrar tablas reutilizables.
  *
- * @param {Array} columns - Configuración de columnas.
- * @param {Array} data - Registros que se mostrarán.
- * @param {string} rowKey - Identificador único del registro.
- * @param {string} emptyMessage - Mensaje sin registros.
+ * Permite personalizar columnas, celdas y ordenamiento.
  */
 function DataTable({
     columns = [],
     data = [],
     rowKey = 'id',
     emptyMessage = 'No se encontraron registros.',
+
+    // Nuevas propiedades para el ordenamiento.
+    sortBy = null,
+    sortDirection = 'asc',
+    onSort,
+    loading = false,
 }) {
+
+    /**
+     * Determinar el icono de ordenamiento de una columna.
+     */
+    const getSortIcon = (columnKey) => {
+
+        // La columna no está ordenada actualmente.
+        if (sortBy !== columnKey) {
+            return 'bi-arrow-down-up';
+        }
+
+        // Mostrar la dirección del ordenamiento.
+        return sortDirection === 'asc'
+            ? 'bi-arrow-up'
+            : 'bi-arrow-down';
+
+    };
+
 
     return (
 
-        // Permite desplazamiento horizontal en pantallas pequeñas.
         <div className="table-responsive">
 
             <table className="table table-hover align-middle mb-0">
 
-                {/* Encabezado dinámico de la tabla */}
+                {/* Encabezados de la tabla */}
                 <thead className="table-light">
 
                     <tr>
 
-                        {columns.map((column) => (
+                        {columns.map((column) => {
 
-                            <th
-                                key={column.key}
-                                scope="col"
-                                className={column.headerClassName ?? ''}
-                            >
+                            // Verificar si la columna admite ordenamiento.
+                            const isSortable =
+                                column.sortable && typeof onSort === 'function';
 
-                                {column.label}
+                            // Verificar si es la columna ordenada actualmente.
+                            const isSorted =
+                                isSortable && sortBy === column.key;
 
-                            </th>
+                            return (
 
-                        ))}
+                                <th
+                                    key={column.key}
+                                    scope="col"
+                                    className={column.headerClassName ?? ''}
+                                    aria-sort={
+                                        isSortable
+                                            ? isSorted
+                                                ? sortDirection === 'asc'
+                                                    ? 'ascending'
+                                                    : 'descending'
+                                                : 'none'
+                                            : undefined
+                                    }
+                                >
+
+                                    {isSortable ? (
+
+                                        // Encabezado interactivo.
+                                        <button
+                                            type="button"
+                                            className="btn btn-link text-dark
+                                                       text-decoration-none
+                                                       fw-semibold p-0
+                                                       d-inline-flex
+                                                       align-items-center gap-2"
+                                            onClick={() => onSort(column.key)}
+                                            disabled={loading}
+                                        >
+
+                                            {column.label}
+
+                                            <i
+                                                className={`bi ${
+                                                    getSortIcon(column.key)
+                                                } ${
+                                                    isSorted
+                                                        ? 'text-primary'
+                                                        : 'text-muted'
+                                                }`}
+                                                aria-hidden="true"
+                                            />
+
+                                        </button>
+
+                                    ) : (
+
+                                        // Encabezado sin ordenamiento.
+                                        column.label
+
+                                    )}
+
+                                </th>
+
+                            );
+
+                        })}
 
                     </tr>
 
                 </thead>
 
-                {/* Contenido dinámico de la tabla */}
+
+                {/* Registros de la tabla */}
                 <tbody>
 
                     {data.length === 0 ? (
 
-                        // Mostrar mensaje cuando no existen registros.
                         <tr>
 
                             <td
@@ -64,12 +139,11 @@ function DataTable({
 
                     ) : (
 
-                        // Recorrer todos los registros recibidos.
+                        // Recorrer los registros recibidos.
                         data.map((row) => (
 
                             <tr key={row[rowKey]}>
 
-                                {/* Generar las celdas de cada registro */}
                                 {columns.map((column) => (
 
                                     <td

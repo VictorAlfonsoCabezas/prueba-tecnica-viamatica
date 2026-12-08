@@ -1,10 +1,8 @@
-// Hook encargado de administrar las consultas de usuarios.
+// Hook encargado de administrar las consultas.
 import { useUsers } from '../../hooks/useUsers';
 
-// Componente especializado de filtros.
+// Componentes especializados del módulo.
 import UsersFilters from '../../components/users/UsersFilters';
-
-// Componente especializado de tabla.
 import UsersTable from '../../components/users/UsersTable';
 
 // Componente reutilizable de paginación.
@@ -13,9 +11,6 @@ import Pagination from '../../components/common/Pagination';
 
 /**
  * Página administrativa de usuarios.
- *
- * Centraliza la comunicación entre los componentes
- * visuales y el hook useUsers.
  */
 function Users() {
 
@@ -27,44 +22,26 @@ function Users() {
 
     const {
 
-        // Registros recuperados desde Laravel.
         users,
-
-        // Estado de carga.
         loading,
-
-        // Mensaje de error.
         error,
-
-        // Información de paginación.
         pagination,
-
-        // Filtros actuales.
         filters,
-
-        // Recargar los registros.
         reload,
 
-        // Cambiar de página.
+        // Funciones de paginación.
         changePage,
-
-        // Cambiar cantidad de registros.
         changePerPage,
 
-        // Aplicar búsqueda y filtro por estado.
+        // Funciones de búsqueda y filtros.
         applyFilters,
-
-        // Restablecer los filtros.
         resetFilters,
+
+        // Función de ordenamiento.
+        changeSort,
 
     } = useUsers();
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | Renderizar la página
-    |--------------------------------------------------------------------------
-    */
 
     return (
 
@@ -90,7 +67,7 @@ function Users() {
 
                 </div>
 
-                {/* Se habilitará durante la implementación CRUD. */}
+                {/* Se habilitará durante el CRUD. */}
                 <button
                     type="button"
                     className="btn btn-primary"
@@ -144,13 +121,11 @@ function Users() {
                 </div>
 
 
-                {/* ==========================================
-                    CONTENIDO
-                    ========================================== */}
-
                 <div className="card-body">
 
-                    {/* Componente independiente de filtros. */}
+                    {/* ==================================
+                        FILTROS DE BÚSQUEDA
+                        ================================== */}
 
                     <UsersFilters
                         filters={filters}
@@ -176,9 +151,7 @@ function Users() {
                                             text-primary mb-3" />
 
                             <p className="text-muted mb-0">
-
                                 Consultando usuarios...
-
                             </p>
 
                         </div>
@@ -258,12 +231,25 @@ function Users() {
 
 
                     {/* ==================================
-                        TABLA DE USUARIOS
+                        TABLA CON ORDENAMIENTO
                         ================================== */}
 
                     {!loading && !error && users.length > 0 && (
 
-                        <UsersTable users={users} />
+                        <UsersTable
+                            users={users}
+
+                            // Columna ordenada actualmente.
+                            sortBy={filters.sort_by}
+
+                            // Dirección del ordenamiento.
+                            sortDirection={filters.sort_direction}
+
+                            // Función que cambia el orden.
+                            onSort={changeSort}
+
+                            loading={loading}
+                        />
 
                     )}
 

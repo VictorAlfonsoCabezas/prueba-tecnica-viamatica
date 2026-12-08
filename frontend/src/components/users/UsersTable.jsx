@@ -1,5 +1,6 @@
 import DataTable from '../common/DataTable';
 
+
 /**
  * Configuración visual de los estados de usuario.
  */
@@ -22,8 +23,9 @@ const USER_STATUS = {
 
 };
 
+
 /**
- * Convertir las fechas de Laravel a un formato legible.
+ * Convertir fechas al formato utilizado en Ecuador.
  */
 function formatDate(value) {
 
@@ -33,12 +35,10 @@ function formatDate(value) {
 
     const date = new Date(value);
 
-    // Verificar que la fecha recibida sea válida.
     if (Number.isNaN(date.getTime())) {
         return '—';
     }
 
-    // Mostrar la fecha y hora de Ecuador continental.
     return date.toLocaleString('es-EC', {
         day: '2-digit',
         month: '2-digit',
@@ -51,19 +51,25 @@ function formatDate(value) {
 
 }
 
+
 /**
- * Definir las columnas específicas del módulo de usuarios.
+ * Configuración de las columnas.
+ *
+ * sortable: true habilita el ordenamiento.
+ * Solo habilitamos campos admitidos por Laravel.
  */
 const columns = [
 
     {
         key: 'id',
         label: 'ID',
+        sortable: true,
     },
 
     {
         key: 'name',
         label: 'Nombre',
+        sortable: true,
 
         render: (user) => (
 
@@ -77,24 +83,28 @@ const columns = [
     {
         key: 'username',
         label: 'Usuario',
+        sortable: true,
     },
 
     {
         key: 'identification',
         label: 'Identificación',
+        sortable: false,
 
-        // Obtener la identificación desde la relación person.
-        render: (user) => user.person?.identification ?? '—',
+        render: (user) =>
+            user.person?.identification ?? '—',
     },
 
     {
         key: 'email',
         label: 'Correo electrónico',
+        sortable: true,
     },
 
     {
         key: 'roles',
         label: 'Roles',
+        sortable: false,
 
         render: (user) => (
 
@@ -131,10 +141,10 @@ const columns = [
     {
         key: 'status',
         label: 'Estado',
+        sortable: true,
 
         render: (user) => {
 
-            // Obtener la configuración correspondiente al estado.
             const status = USER_STATUS[user.status] ?? {
                 label: 'Desconocido',
                 className: 'bg-secondary',
@@ -156,6 +166,7 @@ const columns = [
     {
         key: 'last_login_at',
         label: 'Último acceso',
+        sortable: false,
         className: 'text-nowrap',
 
         render: (user) => formatDate(user.last_login_at),
@@ -164,6 +175,7 @@ const columns = [
     {
         key: 'actions',
         label: 'Acciones',
+        sortable: false,
         headerClassName: 'text-center',
         className: 'text-center',
 
@@ -171,7 +183,7 @@ const columns = [
 
             <div className="btn-group btn-group-sm">
 
-                {/* Botón para consultar el usuario */}
+                {/* Consultar usuario */}
                 <button
                     type="button"
                     className="btn btn-outline-info"
@@ -179,10 +191,12 @@ const columns = [
                     aria-label="Consultar usuario"
                     disabled
                 >
+
                     <i className="bi bi-eye" />
+
                 </button>
 
-                {/* Botón para editar el usuario */}
+                {/* Editar usuario */}
                 <button
                     type="button"
                     className="btn btn-outline-primary"
@@ -190,10 +204,12 @@ const columns = [
                     aria-label="Editar usuario"
                     disabled
                 >
+
                     <i className="bi bi-pencil-square" />
+
                 </button>
 
-                {/* Botón para eliminar el usuario */}
+                {/* Eliminar usuario */}
                 <button
                     type="button"
                     className="btn btn-outline-danger"
@@ -201,7 +217,9 @@ const columns = [
                     aria-label="Eliminar usuario"
                     disabled
                 >
+
                     <i className="bi bi-trash" />
+
                 </button>
 
             </div>
@@ -211,10 +229,17 @@ const columns = [
 
 ];
 
+
 /**
- * Tabla específica del módulo de usuarios.
+ * Tabla especializada del módulo de usuarios.
  */
-function UsersTable({ users = [] }) {
+function UsersTable({
+    users = [],
+    sortBy,
+    sortDirection,
+    onSort,
+    loading = false,
+}) {
 
     return (
 
@@ -223,6 +248,11 @@ function UsersTable({ users = [] }) {
             data={users}
             rowKey="id"
             emptyMessage="No se encontraron usuarios."
+
+            sortBy={sortBy}
+            sortDirection={sortDirection}
+            onSort={onSort}
+            loading={loading}
         />
 
     );
