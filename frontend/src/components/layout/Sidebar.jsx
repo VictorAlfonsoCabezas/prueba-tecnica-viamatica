@@ -4,11 +4,12 @@ import useMenu from '../../hooks/useMenu';
 // Año utilizado en el pie del menú.
 const CURRENT_YEAR = new Date().getFullYear();
 
-// Rutas actualmente implementadas en React.
+// Rutas implementadas en React.
 const AVAILABLE_ROUTES = new Set([
     '/home',
     '/dashboard',
     '/users',
+    '/profile',
 ]);
 
 function Sidebar({ onNavigate }) {
@@ -20,6 +21,12 @@ function Sidebar({ onNavigate }) {
         error,
         reload,
     } = useMenu();
+
+    // Mostrar únicamente las opciones autorizadas
+    // que tienen una página implementada.
+    const menuItems = menu.filter(item =>
+        AVAILABLE_ROUTES.has(item.path)
+    );
 
     return (
 
@@ -33,14 +40,19 @@ function Sidebar({ onNavigate }) {
 
                 <h2 className="h4 fw-bold mb-1">
 
-                    <i className="bi bi-shield-check me-2" />
+                    <i
+                        className="bi bi-shield-check me-2"
+                        aria-hidden="true"
+                    />
 
                     Viamatica
 
                 </h2>
 
                 <small className="text-white-50">
+
                     Sistema administrativo
+
                 </small>
 
             </div>
@@ -78,7 +90,9 @@ function Sidebar({ onNavigate }) {
                 <div className="small" role="alert">
 
                     <p className="text-warning">
+
                         {error}
+
                     </p>
 
                     <button
@@ -86,19 +100,21 @@ function Sidebar({ onNavigate }) {
                         className="btn btn-sm btn-outline-light"
                         onClick={reload}
                     >
+
                         Reintentar
+
                     </button>
 
                 </div>
 
             )}
 
-            {/* Usuario sin opciones autorizadas. */}
-            {!loading && !error && menu.length === 0 && (
+            {/* Usuario sin opciones disponibles. */}
+            {!loading && !error && menuItems.length === 0 && (
 
                 <p className="small text-white-50">
 
-                    No tiene opciones de menú asignadas.
+                    No tiene opciones de menú disponibles.
 
                 </p>
 
@@ -112,20 +128,13 @@ function Sidebar({ onNavigate }) {
                     aria-label="Menú principal"
                 >
 
-                    {menu.map(item => {
+                    {menuItems.map(item => {
 
-                        // Verificar si la página ya existe.
-                        const enabled = AVAILABLE_ROUTES.has(
-                            item.path
-                        );
-
-                        // Los iconos de la base de datos
-                        // no incluyen el prefijo bi-.
                         const icon = item.icon
                             ? `bi-${item.icon}`
                             : 'bi-circle';
 
-                        return enabled ? (
+                        return (
 
                             <NavLink
                                 key={item.id}
@@ -149,27 +158,6 @@ function Sidebar({ onNavigate }) {
                                 {item.name}
 
                             </NavLink>
-
-                        ) : (
-
-                            <span
-                                key={item.id}
-                                className="nav-link text-white-50"
-                                aria-disabled="true"
-                            >
-
-                                <i
-                                    className={`bi ${icon} me-2`}
-                                    aria-hidden="true"
-                                />
-
-                                {item.name}
-
-                                <small className="ms-2">
-                                    Próximamente
-                                </small>
-
-                            </span>
 
                         );
 

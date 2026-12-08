@@ -19,6 +19,7 @@ import ResetPassword from '../pages/auth/ResetPassword';
 
 // Páginas del sistema.
 import Home from '../pages/home/Home';
+import Profile from '../pages/profile/Profile';
 import Dashboard from '../pages/dashboard/Dashboard';
 import Users from '../pages/users/Users';
 import NotFound from '../pages/errors/NotFound';
@@ -29,7 +30,7 @@ function AppRouter() {
 
         <Routes>
 
-            {/* Página inicial del sistema. */}
+            {/* Página inicial. */}
             <Route
                 path="/"
                 element={<Navigate to="/home" replace />}
@@ -60,13 +61,19 @@ function AppRouter() {
 
                 <Route element={<AdminLayout />}>
 
-                    {/* Disponible para todos los usuarios. */}
+                    {/* Bienvenida para todos los usuarios. */}
                     <Route
                         path="/home"
                         element={<Home />}
                     />
 
-                    {/* Disponible únicamente para ADMIN. */}
+                    {/* Perfil propio para todos los usuarios. */}
+                    <Route
+                        path="/profile"
+                        element={<Profile />}
+                    />
+
+                    {/* Rutas exclusivas del administrador. */}
                     <Route
                         element={
                             <RoleRoute

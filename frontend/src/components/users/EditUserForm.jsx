@@ -5,16 +5,60 @@ import ErrorState from '../common/ErrorState';
 
 // Campos permitidos por UpdateUserRequest de Laravel.
 const fields = [
-    { name: 'first_name', label: 'Primer nombre', required: true, maxLength: 60 },
-    { name: 'second_name', label: 'Segundo nombre', maxLength: 60 },
-    { name: 'first_last_name', label: 'Primer apellido', required: true, maxLength: 60 },
-    { name: 'second_last_name', label: 'Segundo apellido', maxLength: 60 },
-    { name: 'identification', label: 'Identificación', required: true },
-    { name: 'birth_date', label: 'Fecha de nacimiento', type: 'date' },
-    { name: 'username', label: 'Nombre de usuario', required: true, minLength: 8, maxLength: 20 },
+    {
+        name: 'first_name',
+        label: 'Primer nombre',
+        required: true,
+        maxLength: 60,
+    },
+    {
+        name: 'second_name',
+        label: 'Segundo nombre',
+        maxLength: 60,
+    },
+    {
+        name: 'first_last_name',
+        label: 'Primer apellido',
+        required: true,
+        maxLength: 60,
+    },
+    {
+        name: 'second_last_name',
+        label: 'Segundo apellido',
+        maxLength: 60,
+    },
+    {
+        name: 'identification',
+        label: 'Identificación',
+        required: true,
+        maxLength: 10,
+    },
+    {
+        name: 'birth_date',
+        label: 'Fecha de nacimiento',
+        type: 'date',
+    },
+    {
+        name: 'username',
+        label: 'Nombre de usuario',
+        required: true,
+        minLength: 8,
+        maxLength: 20,
+    },
 ];
 
-function EditUserForm({ userId, onSuccess, onCancel }) {
+// Campos restringidos cuando se edita el perfil propio.
+const RESTRICTED_FIELDS = [
+    'identification',
+    'username',
+];
+
+function EditUserForm({
+    userId,
+    onSuccess,
+    onCancel,
+    ownProfile = false,
+}) {
 
     const [form, setForm] = useState(null);
     const [email, setEmail] = useState('');
@@ -29,6 +73,7 @@ function EditUserForm({ userId, onSuccess, onCancel }) {
         let active = true;
 
         userService.getUserById(userId)
+
             .then(response => {
 
                 if (!active) return;
@@ -41,13 +86,16 @@ function EditUserForm({ userId, onSuccess, onCancel }) {
                     first_last_name: user.person?.first_last_name ?? '',
                     second_last_name: user.person?.second_last_name ?? '',
                     identification: user.person?.identification ?? '',
-                    birth_date: user.person?.birth_date ?? '',
+                    birth_date: user.person?.birth_date?.slice(0, 10) ?? '',
                     username: user.username ?? '',
                 });
 
-                setEmail(user.email);
+                setEmail(user.email ?? '');
+
+                setError('');
 
             })
+
             .catch(requestError => {
 
                 if (active) {
@@ -60,9 +108,12 @@ function EditUserForm({ userId, onSuccess, onCancel }) {
                 }
 
             })
+
             .finally(() => {
 
-                if (active) setLoading(false);
+                if (active) {
+                    setLoading(false);
+                }
 
             });
 
@@ -76,6 +127,14 @@ function EditUserForm({ userId, onSuccess, onCancel }) {
     const handleChange = event => {
 
         const { name, value } = event.target;
+
+        // Impedir cambios en campos restringidos.
+        if (
+            ownProfile &&
+            RESTRICTED_FIELDS.includes(name)
+        ) {
+            return;
+        }
 
         setForm(previous => ({
             ...previous,
@@ -104,17 +163,28 @@ function EditUserForm({ userId, onSuccess, onCancel }) {
 
             const payload = {
                 ...form,
+                first_name: form.first_name.trim(),
                 second_name: form.second_name.trim() || null,
+                first_last_name: form.first_last_name.trim(),
                 second_last_name: form.second_last_name.trim() || null,
                 birth_date: form.birth_date || null,
             };
+
+            // Excluir los campos prohibidos al editar
+            // el perfil propio.
+            if (ownProfile) {
+
+                delete payload.identification;
+                delete payload.username;
+
+            }
 
             const response = await userService.updateUser(
                 userId,
                 payload
             );
 
-            onSuccess(response);
+            await onSuccess?.(response);
 
         } catch (requestError) {
 
@@ -146,7 +216,12 @@ function EditUserForm({ userId, onSuccess, onCancel }) {
             <div className="card-header bg-white py-3">
 
                 <h5 className="mb-0">
-                    Editar usuario
+
+                    {ownProfile
+                        ? 'Editar mi perfil'
+                        : 'Editar usuario'
+                    }
+
                 </h5>
 
             </div>
@@ -154,11 +229,17 @@ function EditUserForm({ userId, onSuccess, onCancel }) {
             <div className="card-body">
 
                 {loading && (
-                    <LoadingState message="Consultando usuario..." />
+
+                    <LoadingState
+                        message="Consultando usuario..."
+                    />
+
                 )}
 
                 {error && (
+
                     <ErrorState message={error} />
+
                 )}
 
                 {!loading && form && (
@@ -167,74 +248,121 @@ function EditUserForm({ userId, onSuccess, onCancel }) {
 
                         <div className="row g-3">
 
-                            {fields.map(field => (
+                            {fields.map(field => {
 
-                                <div
-                                    className="col-12 col-md-6"
-                                    key={field.name}
-                                >
+                                const readOnly =
+                                    ownProfile &&
+                                    RESTRICTED_FIELDS.includes(
+                                        field.name
+                                    );
 
-                                    <label
-                                        htmlFor={`edit-${field.name}`}
-                                        className="form-label"
+                                return (
+
+                                    <div
+                                        className="col-12 col-md-6"
+                                        key={field.name}
                                     >
-                                        {field.label}
 
-                                        {field.required && (
-                                            <span className="text-danger"> *</span>
+                                        <label
+                                            htmlFor={`edit-${field.name}`}
+                                            className="form-label"
+                                        >
+
+                                            {field.label}
+
+                                            {field.required && !readOnly && (
+
+                                                <span className="text-danger">
+                                                    {' *'}
+                                                </span>
+
+                                            )}
+
+                                        </label>
+
+                                        <input
+                                            id={`edit-${field.name}`}
+                                            name={field.name}
+                                            type={field.type ?? 'text'}
+                                            value={form[field.name]}
+                                            onChange={handleChange}
+                                            required={
+                                                field.required &&
+                                                !readOnly
+                                            }
+                                            minLength={field.minLength}
+                                            maxLength={field.maxLength}
+                                            disabled={saving}
+                                            readOnly={readOnly}
+                                            aria-invalid={
+                                                Boolean(errors[field.name])
+                                            }
+                                            className={`form-control ${
+                                                errors[field.name]
+                                                    ? 'is-invalid'
+                                                    : ''
+                                            } ${
+                                                readOnly
+                                                    ? 'bg-light'
+                                                    : ''
+                                            }`}
+                                        />
+
+                                        {readOnly && (
+
+                                            <small className="text-muted">
+
+                                                Campo de solo lectura.
+
+                                            </small>
+
                                         )}
 
-                                    </label>
+                                        {errors[field.name] && (
 
-                                    <input
-                                        id={`edit-${field.name}`}
-                                        name={field.name}
-                                        type={field.type ?? 'text'}
-                                        value={form[field.name]}
-                                        onChange={handleChange}
-                                        required={field.required}
-                                        minLength={field.minLength}
-                                        maxLength={field.maxLength}
-                                        disabled={saving}
-                                        className={`form-control ${
-                                            errors[field.name]
-                                                ? 'is-invalid'
-                                                : ''
-                                        }`}
-                                    />
+                                            <div className="invalid-feedback">
 
-                                    {errors[field.name] && (
+                                                {errors[field.name][0]}
 
-                                        <div className="invalid-feedback">
-                                            {errors[field.name][0]}
-                                        </div>
+                                            </div>
 
-                                    )}
+                                        )}
 
-                                </div>
+                                    </div>
 
-                            ))}
+                                );
 
-                            {/* Correo de solo lectura. */}
+                            })}
+
+                            {/* Correo electrónico de solo lectura. */}
                             <div className="col-12 col-md-6">
 
                                 <label
                                     htmlFor="edit-email"
                                     className="form-label"
                                 >
+
                                     Correo electrónico
+
                                 </label>
 
                                 <input
                                     id="edit-email"
                                     type="email"
-                                    className="form-control"
+                                    className="form-control bg-light"
                                     value={email}
                                     readOnly
                                 />
 
+                                <small className="text-muted">
+
+                                    Campo de solo lectura.
+
+                                </small>
+
                             </div>
 
+                            {/* Botones del formulario. */}
                             <div className="col-12 d-flex justify-content-end gap-2">
 
                                 <button
@@ -243,7 +371,9 @@ function EditUserForm({ userId, onSuccess, onCancel }) {
                                     onClick={onCancel}
                                     disabled={saving}
                                 >
+
                                     Cancelar
+
                                 </button>
 
                                 <button
@@ -251,7 +381,12 @@ function EditUserForm({ userId, onSuccess, onCancel }) {
                                     className="btn btn-primary"
                                     disabled={saving}
                                 >
-                                    {saving ? 'Guardando...' : 'Guardar cambios'}
+
+                                    {saving
+                                        ? 'Guardando...'
+                                        : 'Guardar cambios'
+                                    }
+
                                 </button>
 
                             </div>
@@ -269,7 +404,9 @@ function EditUserForm({ userId, onSuccess, onCancel }) {
                         className="btn btn-secondary"
                         onClick={onCancel}
                     >
+
                         Cerrar
+
                     </button>
 
                 )}
